@@ -9,6 +9,7 @@ authors = [
 license = "MIT"
 requires-python = ">=3.12,<3.14"
 dependencies = [
+    "agent-eval-harness",
     "httpx>=0.28",
     "numpy>=2.0",
     "pgvector>=0.4",
@@ -79,8 +80,13 @@ dev = [
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32'" }]
 torchvision = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32'" }]
+agent-eval-harness = { git = "https://github.com/davidtarrasap/agent-eval-harness" }
 
 [[tool.uv.index]]
 name = "pytorch-cu130"
 url = "https://download.pytorch.org/whl/cu130"
 explicit = true
+
+[tool.uv]
+# docling pins typer < 0.28; agent-eval-harness asks for >= 0.29 but only uses stable typer APIs.
+override-dependencies = ["typer>=0.27,<0.28"]
