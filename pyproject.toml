@@ -18,6 +18,7 @@ dependencies = [
     "pyyaml>=6.0",
     "rapidfuzz>=3.10",
     "typer>=0.15",
+    "umap-learn>=0.5.7",
 ]
 
 [project.scripts]

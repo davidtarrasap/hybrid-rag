@@ -56,6 +56,53 @@ def validate_pages(data: Path = DATA) -> None:
 
 
 @app.command()
+def ingest(data: Path = DATA, device: str = "cuda", only: str | None = None) -> None:
+    """Chunk the parsed filings, embed them and load them into Postgres (per document)."""
+    import time
+
+    from hybrid_rag.chunking import chunk_document
+    from hybrid_rag.db import apply_schema, connect
+    from hybrid_rag.download import documents, load_questions
+    from hybrid_rag.ingest import load_chunks
+    from hybrid_rag.models import fake_models, load_embedder
+    from hybrid_rag.parse import parse_pdf
+
+    docs = documents(load_questions(data / "financebench.parquet"))
+    if only:
+        docs = [d for d in docs if d.doc_name == only]
+    embedder = load_embedder(device)
+    tokenizer = getattr(getattr(embedder, "model", None), "tokenizer", None)
+    if fake_models() or tokenizer is None:
+
+        def count(text: str) -> int:
+            return len(text.split())
+    else:
+
+        def count(text: str) -> int:
+            return len(tokenizer(text, add_special_tokens=False)["input_ids"])
+
+    with connect() as conn:
+        apply_schema(conn)
+        for i, doc in enumerate(docs, 1):
+            t = time.time()
+            blocks = parse_pdf(data / "pdfs" / f"{doc.doc_name}.pdf", data / "parsed")
+            chunks = chunk_document(doc, blocks, count_tokens=count)
+            n = load_chunks(conn, [doc], chunks, embedder)
+            typer.echo(f"[{i}/{len(docs)}] {doc.doc_name}: {n} chunks, {time.time() - t:.0f}s")
+
+
+@app.command()
+def umap() -> None:
+    """Compute the 2D map of every chunk."""
+    from hybrid_rag.db import connect
+    from hybrid_rag.ingest import compute_umap
+
+    with connect() as conn:
+        compute_umap(conn)
+    typer.echo("map computed")
+
+
+@app.command()
 def version() -> None:
     """Print the version."""
     typer.echo("hybrid-rag 0.1.0")
