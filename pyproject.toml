@@ -26,6 +26,9 @@ hrag = "hybrid_rag.cli:app"
 [project.optional-dependencies]
 models = [
     "docling>=2.60",
+    "sentence-transformers>=5.0",
+    "torch>=2.10",
+    "torchvision>=0.25",
 ]
 
 [build-system]
@@ -70,3 +73,13 @@ dev = [
     "ruff>=0.17.7",
     "types-pyyaml>=6.0.12.20261206",
 ]
+
+# CUDA builds of torch on Windows (local GPU runs); Linux CI never installs the models extra.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true

@@ -23,12 +23,13 @@ def parse(data: Path = DATA, device: str = "auto", threads: int = 16) -> None:
     """Parse every PDF with docling into data/parsed (cached per document)."""
     import time
 
-    from hybrid_rag.parse import parse_pdf
+    from hybrid_rag.parse import _converter, parse_pdf
 
     pdfs = sorted((data / "pdfs").glob("*.pdf"))
+    converter = _converter(device, threads)
     for i, pdf in enumerate(pdfs, 1):
         t = time.time()
-        blocks = parse_pdf(pdf, data / "parsed", device=device, threads=threads)
+        blocks = parse_pdf(pdf, data / "parsed", converter=converter)
         typer.echo(f"[{i}/{len(pdfs)}] {pdf.stem}: {len(blocks)} blocks, {time.time() - t:.0f}s")
 
 

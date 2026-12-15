@@ -49,10 +49,12 @@ def parse_pdf(
     max_pages: tuple[int, int] | None = None,
     device: str = "auto",
     threads: int = 16,
+    converter: object | None = None,
 ) -> list[Block]:
     """Blocks in reading order. `max_pages` is a 0-indexed [start, end) range (tests, timing).
 
     The result is cached as JSON in `cache_dir`; a cached document is never parsed again.
+    Pass a `converter` from `_converter()` to reuse loaded models across documents.
     """
     cache = cache_dir / f"{pdf.stem}.json"
     if cache.exists():
@@ -71,7 +73,8 @@ def parse_pdf(
     kwargs = {}
     if max_pages is not None:
         kwargs["page_range"] = (max_pages[0] + 1, max_pages[1])  # docling: 1-indexed, inclusive
-    doc = _converter(device, threads).convert(pdf, **kwargs).document
+    conv = converter if converter is not None else _converter(device, threads)
+    doc = conv.convert(pdf, **kwargs).document  # type: ignore[attr-defined]
 
     blocks: list[Block] = []
     section: str | None = None
