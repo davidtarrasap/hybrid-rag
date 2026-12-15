@@ -1,5 +1,6 @@
 """`hrag` command line."""
 
+import json
 from pathlib import Path
 
 import typer
@@ -100,6 +101,62 @@ def umap() -> None:
     with connect() as conn:
         compute_umap(conn)
     typer.echo("map computed")
+
+
+@app.command()
+def eval_retrieval(
+    data: Path = DATA,
+    split_name: str = typer.Option("test", "--split"),
+    configs: str = "bm25,dense,hybrid,hybrid_rerank",
+    device: str = "cuda",
+    cases: Path = Path("cases/project.yaml"),
+    include_unreviewed: bool = False,
+) -> None:
+    """Recall@k and MRR per config at page level, plus the leak gate (exit 1 on any leak)."""
+    from hybrid_rag.db import connect
+    from hybrid_rag.download import load_questions
+    from hybrid_rag.eval_retrieval import leaks, metrics, run_retrieval, true_sectors
+    from hybrid_rag.evalsets import load_project_cases, project_split, split
+    from hybrid_rag.models import load_embedder, load_reranker
+    from hybrid_rag.pages import validate_all
+    from hybrid_rag.parse import page_texts
+
+    questions = load_questions(data / "financebench.parquet")
+    dev, test = split(questions)
+    chosen = dev if split_name == "dev" else test
+    pdev, ptest = project_split(load_project_cases(cases, include_unreviewed))
+    project = pdev if split_name == "dev" else ptest
+    jobs = [(q.id, "admin", q.question) for q in chosen]
+    jobs += [(c.id, c.user, c.question) for c in project]
+    names = [c.strip() for c in configs.split(",")]
+    reranker = load_reranker(device) if "hybrid_rerank" in names else None
+    out = Path("runs") / f"retrieval-{split_name}.jsonl"
+    with connect() as conn:
+        results = run_retrieval(conn, jobs, names, load_embedder(device), reranker, out)  # type: ignore[arg-type]
+        truth = true_sectors(conn, {h.chunk_id for r in results for h in r.hits})
+    evidence = {q.id: {(e.doc_name, e.page) for e in q.evidence} for q in chosen}
+    pages = {
+        d: page_texts(data / "pdfs" / f"{d}.pdf")
+        for d in {doc for ev in evidence.values() for doc, _ in ev}
+    }
+    report = validate_all(pages, [e for q in chosen for e in q.evidence])
+    table = metrics(results, evidence, report)
+    typer.echo(f"{'config':15} {'n':>4} {'recall@5':>9} {'recall@10':>10} {'MRR':>6}")
+    for name in names:
+        m = table.get(name)
+        if m:
+            typer.echo(
+                f"{name:15} {m['questions']:>4.0f} {m['recall@5']:>9.3f} {m['recall@10']:>10.3f}"
+                f" {m['mrr']:>6.3f}"
+            )
+    found = leaks(results, truth)
+    summary = {"split": split_name, "metrics": table, "leaks": [lk.model_dump() for lk in found]}
+    (Path("runs") / f"retrieval-{split_name}.json").write_text(
+        json.dumps(summary, indent=2), encoding="utf-8"
+    )
+    typer.echo(f"leaks: {len(found)}")
+    if found:
+        raise typer.Exit(1)
 
 
 @app.command()
