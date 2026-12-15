@@ -19,6 +19,42 @@ def download(data: Path = DATA) -> None:
 
 
 @app.command()
+def parse(data: Path = DATA, device: str = "auto", threads: int = 16) -> None:
+    """Parse every PDF with docling into data/parsed (cached per document)."""
+    import time
+
+    from hybrid_rag.parse import parse_pdf
+
+    pdfs = sorted((data / "pdfs").glob("*.pdf"))
+    for i, pdf in enumerate(pdfs, 1):
+        t = time.time()
+        blocks = parse_pdf(pdf, data / "parsed", device=device, threads=threads)
+        typer.echo(f"[{i}/{len(pdfs)}] {pdf.stem}: {len(blocks)} blocks, {time.time() - t:.0f}s")
+
+
+@app.command()
+def validate_pages(data: Path = DATA) -> None:
+    """Check every FinanceBench evidence page against the PDF text layer."""
+    from hybrid_rag.download import load_questions
+    from hybrid_rag.pages import validate_all
+    from hybrid_rag.parse import page_texts
+
+    evidence = [e for q in load_questions(data / "financebench.parquet") for e in q.evidence]
+    pages = {d: page_texts(data / "pdfs" / f"{d}.pdf") for d in {e.doc_name for e in evidence}}
+    report = validate_all(pages, evidence)
+    typer.echo(
+        f"{len(evidence)} evidence items: {report.matched} matched, "
+        f"{len(report.shifted)} shifted, {len(report.unmatched)} unmatched"
+    )
+    for key, page in report.shifted.items():
+        typer.echo(f"  shifted {key} -> {page}")
+    for key in report.unmatched:
+        typer.echo(f"  unmatched {key}")
+    if report.shifted or report.unmatched:
+        raise typer.Exit(1)
+
+
+@app.command()
 def version() -> None:
     """Print the version."""
     typer.echo("hybrid-rag 0.1.0")

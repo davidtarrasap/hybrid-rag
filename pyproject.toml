@@ -7,7 +7,7 @@ authors = [
     { name = "davidtarrasap", email = "37047922+davidtarrasap@users.noreply.github.com" }
 ]
 license = "MIT"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.14"
 dependencies = [
     "httpx>=0.28",
     "numpy>=2.0",
@@ -16,11 +16,17 @@ dependencies = [
     "pyarrow>=18",
     "pydantic>=2.14",
     "pyyaml>=6.0",
-    "typer>=0.29",
+    "rapidfuzz>=3.10",
+    "typer>=0.15",
 ]
 
 [project.scripts]
 hrag = "hybrid_rag.cli:app"
+
+[project.optional-dependencies]
+models = [
+    "docling>=2.60",
+]
 
 [build-system]
 requires = ["hatchling"]
