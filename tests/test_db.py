@@ -50,3 +50,11 @@ def test_app_role_without_sectors_sees_nothing(conn: psycopg.Connection) -> None
     with conn.transaction():
         conn.execute("SET LOCAL ROLE hrag_app")
         assert conn.execute("SELECT count(*) FROM chunks").fetchone() == (0,)
+
+
+def test_user_sees_only_own_documents(conn: psycopg.Connection) -> None:
+    _seed(conn)
+    with as_user(conn, "analyst_tech") as cur:
+        assert cur.execute("SELECT count(*) FROM documents").fetchone() == (0,)
+    with as_user(conn, "analyst_financials") as cur:
+        assert cur.execute("SELECT count(*) FROM documents").fetchone() == (2,)

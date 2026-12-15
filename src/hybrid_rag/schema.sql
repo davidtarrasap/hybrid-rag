@@ -1,5 +1,5 @@
 -- Idempotent schema. Chunks inherit their document's sector; row-level security hides chunks
--- outside the sectors set for the transaction (app.sectors) from the non-owner role hrag_app.
+-- (and documents) outside the sectors set for the transaction (app.sectors) from the non-owner role hrag_app.
 CREATE EXTENSION IF NOT EXISTS pg_search;
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -37,6 +37,11 @@ CREATE INDEX IF NOT EXISTS chunks_doc ON chunks (doc_name);
 ALTER TABLE chunks ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS by_sector ON chunks;
 CREATE POLICY by_sector ON chunks FOR SELECT
+  USING (sector = ANY (string_to_array(current_setting('app.sectors', true), '|')));
+
+ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS by_sector ON documents;
+CREATE POLICY by_sector ON documents FOR SELECT
   USING (sector = ANY (string_to_array(current_setting('app.sectors', true), '|')));
 
 GRANT SELECT ON chunks, documents TO hrag_app;
