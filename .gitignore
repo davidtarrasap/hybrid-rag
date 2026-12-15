@@ -1,0 +1,10 @@
+data/
+.venv/
+__pycache__/
+*.pyc
+.superpowers/
+runs/*.tmp
+.env
+scratch/
+.pytest_cache/
+.ruff_cache/
