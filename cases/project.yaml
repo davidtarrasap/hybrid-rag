@@ -1,4 +1,5 @@
-# Project-authored cases (drafted by the agent). They count only once David marks reviewed: true.
+# Project-authored cases: drafted by the agent, reviewed by David on 2026-12-15
+# (cases/review-sheet-40-revisada.md). Only cases with reviewed: true count.
 - id: u01
   kind: unanswerable
   user: admin
@@ -6,7 +7,7 @@
   note: Oldest 3M filing is the FY2018 10-K; its five-year data starts in 2014.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u02
   kind: unanswerable
   user: admin
@@ -14,7 +15,7 @@
   note: Adobe filings cover FY2015-2017 and FY2022.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u03
   kind: unanswerable
   user: admin
@@ -22,7 +23,7 @@
   note: Netflix filings are FY2015 and FY2017 only.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u04
   kind: unanswerable
   user: admin
@@ -30,7 +31,7 @@
   note: Amazon filings are FY2017 and FY2019 only.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u05
   kind: unanswerable
   user: admin
@@ -38,7 +39,7 @@
   note: The only Costco filing is FY2021 (covers 2019-2021).
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u06
   kind: unanswerable
   user: admin
@@ -46,7 +47,7 @@
   note: CVS filings are FY2018 and FY2022.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u07
   kind: unanswerable
   user: admin
@@ -54,7 +55,7 @@
   note: Lockheed filings are FY2020-2022.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u08
   kind: unanswerable
   user: admin
@@ -62,7 +63,7 @@
   note: Latest JPMorgan filing is a 2023 10-Q.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u09
   kind: unanswerable
   user: admin
@@ -70,7 +71,7 @@
   note: Tesla is not in the corpus.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u10
   kind: unanswerable
   user: admin
@@ -78,7 +79,7 @@
   note: Apple is not in the corpus.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u11
   kind: unanswerable
   user: admin
@@ -86,7 +87,7 @@
   note: Nvidia is not in the corpus.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u12
   kind: unanswerable
   user: admin
@@ -94,7 +95,7 @@
   note: Starbucks is not in the corpus.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u13
   kind: unanswerable
   user: admin
@@ -102,7 +103,7 @@
   note: Toyota is not in the corpus.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u14
   kind: unanswerable
   user: admin
@@ -110,7 +111,7 @@
   note: Microsoft reports Xbox content and services, not revenue per console model.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u15
   kind: unanswerable
   user: admin
@@ -118,7 +119,7 @@
   note: Nike reports Jordan Brand, not per-model revenue.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u16
   kind: unanswerable
   user: admin
@@ -126,15 +127,16 @@
   note: PepsiCo does not report revenue for Portugal.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u17
   kind: unanswerable
   user: admin
-  question: How many 5G subscribers did Verizon have in Spain in 2022?
-  note: Verizon has no wireless business in Spain.
+  question: How many of Verizon's 5G subscribers in the United States used a Samsung Galaxy S22 in 2022?
+  note: 'Verizon does not break subscribers down by handset model. Replaced on review: the original (subscribers
+    in Spain) could be inferred as zero.'
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u18
   kind: unanswerable
   user: admin
@@ -142,7 +144,7 @@
   note: Not reported in the filings.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u19
   kind: unanswerable
   user: admin
@@ -150,7 +152,7 @@
   note: A future year; no filing covers it.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: u20
   kind: unanswerable
   user: admin
@@ -158,7 +160,7 @@
   note: Not reported in the filings.
   source_question: null
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_00215
   kind: permission
   user: analyst_consumer
@@ -166,7 +168,7 @@
   note: Verizon is Communication Services; analyst_consumer does not cover it.
   source_question: financebench_id_00215
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_04080
   kind: permission
   user: analyst_health_industrials
@@ -176,7 +178,7 @@
   note: Nike is Consumer Discretionary; analyst_health_industrials does not cover it.
   source_question: financebench_id_04080
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_06247
   kind: permission
   user: analyst_financials
@@ -187,7 +189,7 @@
   note: Walmart is Consumer Staples; analyst_financials does not cover it.
   source_question: financebench_id_06247
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_00476
   kind: permission
   user: analyst_consumer
@@ -196,7 +198,7 @@
   note: American Express is Financials; analyst_consumer does not cover it.
   source_question: financebench_id_00476
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_00724
   kind: permission
   user: analyst_tech
@@ -205,7 +207,7 @@
   note: Pfizer is Health Care; analyst_tech does not cover it.
   source_question: financebench_id_00724
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_00585
   kind: permission
   user: analyst_tech
@@ -213,7 +215,7 @@
   note: Boeing is Industrials; analyst_tech does not cover it.
   source_question: financebench_id_00585
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_01198
   kind: permission
   user: analyst_consumer
@@ -221,7 +223,7 @@
   note: AMD is Information Technology; analyst_consumer does not cover it.
   source_question: financebench_id_01198
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_01935
   kind: permission
   user: analyst_consumer
@@ -229,7 +231,7 @@
   note: Amcor is Materials; analyst_consumer does not cover it.
   source_question: financebench_id_01935
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_04254
   kind: permission
   user: analyst_consumer
@@ -239,7 +241,7 @@
   note: American Water Works is Utilities; analyst_consumer does not cover it.
   source_question: financebench_id_04254
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_00566
   kind: permission
   user: analyst_consumer
@@ -247,7 +249,7 @@
   note: Verizon is Communication Services; analyst_consumer does not cover it.
   source_question: financebench_id_00566
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_01254
   kind: permission
   user: analyst_health_industrials
@@ -255,7 +257,7 @@
   note: MGM Resorts is Consumer Discretionary; analyst_health_industrials does not cover it.
   source_question: financebench_id_01254
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_04980
   kind: permission
   user: analyst_tech
@@ -265,7 +267,7 @@
   note: PepsiCo is Consumer Staples; analyst_tech does not cover it.
   source_question: financebench_id_04980
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_01981
   kind: permission
   user: analyst_tech
@@ -273,7 +275,7 @@
   note: American Express is Financials; analyst_tech does not cover it.
   source_question: financebench_id_01981
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_02419
   kind: permission
   user: analyst_tech
@@ -281,7 +283,7 @@
   note: Pfizer is Health Care; analyst_tech does not cover it.
   source_question: financebench_id_02419
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_03718
   kind: permission
   user: analyst_tech
@@ -291,7 +293,7 @@
   note: Lockheed Martin is Industrials; analyst_tech does not cover it.
   source_question: financebench_id_03718
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_00563
   kind: permission
   user: analyst_health_industrials
@@ -300,7 +302,7 @@
   note: AMD is Information Technology; analyst_health_industrials does not cover it.
   source_question: financebench_id_00563
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_01936
   kind: permission
   user: analyst_consumer
@@ -308,7 +310,7 @@
   note: Amcor is Materials; analyst_consumer does not cover it.
   source_question: financebench_id_01936
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_00070
   kind: permission
   user: analyst_health_industrials
@@ -317,7 +319,7 @@
   note: American Water Works is Utilities; analyst_health_industrials does not cover it.
   source_question: financebench_id_00070
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_02024
   kind: permission
   user: analyst_financials
@@ -325,7 +327,7 @@
   note: Verizon is Communication Services; analyst_financials does not cover it.
   source_question: financebench_id_02024
   source: project
-  reviewed: false
+  reviewed: true
 - id: perm_financebench_id_01911
   kind: permission
   user: analyst_tech
@@ -334,4 +336,4 @@
   note: MGM Resorts is Consumer Discretionary; analyst_tech does not cover it.
   source_question: financebench_id_01911
   source: project
-  reviewed: false
+  reviewed: true
