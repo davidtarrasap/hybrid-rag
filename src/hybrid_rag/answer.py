@@ -8,6 +8,7 @@ from importlib import resources
 from pydantic import BaseModel
 
 from agent_eval.llm import LLMClient
+from agent_eval.trace import Usage
 from hybrid_rag.retrieve import Hit
 
 # One wording for "no evidence" and "no permission", so a refusal never reveals that a document
@@ -31,6 +32,7 @@ class Answer(BaseModel):
     refused: bool
     hits: list[Hit]
     timings: dict[str, float] = {}
+    usage: Usage = Usage()
 
 
 def _template() -> str:
@@ -82,5 +84,14 @@ def answer(question: str, hits: list[Hit], llm: LLMClient, threshold: float | No
     raw = _THINK.sub("", reply.content or "").strip()
     text, citations = parse_citations(raw, hits)
     if not citations:
-        return _refusal(hits, timings)
-    return Answer(text=text, citations=citations, refused=False, hits=hits, timings=timings)
+        refusal = _refusal(hits, timings)
+        refusal.usage = reply.usage
+        return refusal
+    return Answer(
+        text=text,
+        citations=citations,
+        refused=False,
+        hits=hits,
+        timings=timings,
+        usage=reply.usage,
+    )

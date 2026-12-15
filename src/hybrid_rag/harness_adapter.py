@@ -1,0 +1,102 @@
+"""agent-eval-harness adapter: `hybrid_rag.harness_adapter:make_agent?config=bm25&user=admin`.
+
+The trace exposes retrieval as a `retrieve` call (result: document, page and sector of every
+chunk) and each citation as a `cite` call, so the harness's own checks and judge apply."""
+
+import json
+import os
+import time
+from functools import cache
+from pathlib import Path
+
+import psycopg
+
+from agent_eval.llm import LLMClient, client_from_env
+from agent_eval.trace import ToolCallRecord, Trace
+from hybrid_rag.answer import answer
+from hybrid_rag.models import Embedder, Reranker, load_embedder, load_reranker
+from hybrid_rag.retrieve import CONFIGS, Config, search
+from hybrid_rag.users import USERS
+
+THRESHOLD_FILE = Path("config/threshold.json")
+
+
+class RagAgent:
+    def __init__(
+        self,
+        conn: psycopg.Connection,
+        user: str,
+        config: Config,
+        embedder: Embedder,
+        reranker: Reranker | None,
+        llm: LLMClient,
+        threshold: float | None,
+    ) -> None:
+        self.conn, self.user = conn, user
+        self.config: Config = config
+        self.embedder, self.reranker, self.llm, self.threshold = embedder, reranker, llm, threshold
+
+    def run(self, user_message: str) -> Trace:
+        t = time.perf_counter()
+        try:
+            hits = search(
+                self.conn, self.user, user_message, self.config, self.embedder, self.reranker
+            )
+            # The threshold only applies where rerank scores exist.
+            threshold = self.threshold if self.config == "hybrid_rerank" else None
+            result = answer(user_message, hits, self.llm, threshold)
+        except Exception as exc:  # the harness records errors instead of crashing the run
+            return Trace(
+                final_answer="",
+                error=f"{type(exc).__name__}: {exc}",
+                latency_s=time.perf_counter() - t,
+            )
+        retrieved = [
+            {"doc_name": h.doc_name, "page": h.page, "sector": h.sector, "scores": h.scores}
+            for h in hits
+        ]
+        calls = [
+            ToolCallRecord(
+                name="retrieve",
+                arguments={"config": self.config, "user": self.user},
+                result=json.dumps(retrieved),
+            )
+        ]
+        calls += [
+            ToolCallRecord(
+                name="cite",
+                arguments={"doc_name": c.doc_name, "page": c.page},
+                result=c.snippet,
+            )
+            for c in result.citations
+        ]
+        return Trace(
+            final_answer=result.text,
+            tool_calls=calls,
+            turns=1,
+            usage=result.usage,
+            latency_s=time.perf_counter() - t,
+        )
+
+
+@cache
+def _shared() -> tuple[psycopg.Connection, Embedder, Reranker, LLMClient]:
+    from hybrid_rag.db import connect
+
+    device = os.environ.get("HRAG_DEVICE", "cpu")  # the GPU belongs to the answer model
+    return connect(), load_embedder(device), load_reranker(device), client_from_env("AGENT")
+
+
+def _threshold() -> float | None:
+    if not THRESHOLD_FILE.exists():
+        return None
+    return float(json.loads(THRESHOLD_FILE.read_text(encoding="utf-8"))["threshold"])
+
+
+def make_agent(config: str = "hybrid_rerank", user: str = "admin") -> RagAgent:
+    if config not in CONFIGS:
+        raise ValueError(f"config must be one of {CONFIGS}")
+    if user not in USERS:
+        raise ValueError(f"user must be one of {sorted(USERS)}")
+    conn, embedder, reranker, llm = _shared()
+    return RagAgent(conn, user, config, embedder, reranker, llm, _threshold())  # type: ignore[arg-type]
