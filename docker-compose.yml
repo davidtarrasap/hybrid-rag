@@ -1,0 +1,21 @@
+name: hrag
+
+services:
+  db:
+    image: paradedb/paradedb:0.27.2-pg17
+    environment:
+      POSTGRES_USER: hrag
+      POSTGRES_PASSWORD: hrag  # dev-only default
+      POSTGRES_DB: hrag
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - hrag-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hrag -d hrag"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  hrag-db:

@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: paradedb/paradedb:0.27.2-pg17
+        env:
+          POSTGRES_USER: hrag
+          POSTGRES_PASSWORD: hrag
+          POSTGRES_DB: hrag
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U hrag -d hrag" --health-interval 2s --health-timeout 3s
+          --health-retries 30
+    env:
+      HRAG_DB_URL: postgresql://hrag:hrag@127.0.0.1:5434/hrag
+      HRAG_FAKE_MODELS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pyright
+      - run: uv run pytest -q -m "not models"
