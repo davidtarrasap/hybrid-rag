@@ -1,0 +1,106 @@
+"""FastAPI service: cited answers for a test user, and the corpus map that user may see."""
+
+from importlib import resources
+from typing import Literal
+
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse, Response
+from pydantic import BaseModel, field_validator
+
+from agent_eval.llm import LLMClient
+from hybrid_rag.answer import Answer, answer
+from hybrid_rag.db import as_user, connect
+from hybrid_rag.models import Embedder, Reranker
+from hybrid_rag.retrieve import search
+from hybrid_rag.users import USERS
+
+
+class AskRequest(BaseModel):
+    question: str
+    user: str
+    config: Literal["bm25", "dense", "hybrid", "hybrid_rerank"] = "hybrid_rerank"
+
+    @field_validator("user")
+    @classmethod
+    def known_user(cls, v: str) -> str:
+        if v not in USERS:
+            raise ValueError(f"unknown user; one of {sorted(USERS)}")
+        return v
+
+    @field_validator("question")
+    @classmethod
+    def short_question(cls, v: str) -> str:
+        if not v.strip() or len(v) > 2000:
+            raise ValueError("question must be 1-2000 characters")
+        return v
+
+
+class MapPoint(BaseModel):
+    chunk_id: int
+    x: float
+    y: float
+    doc_name: str
+    sector: str
+
+
+def _static(name: str) -> str:
+    return resources.files("hybrid_rag").joinpath(f"static/{name}").read_text(encoding="utf-8")
+
+
+def create_app(
+    db_url: str | None,
+    embedder: Embedder,
+    reranker: Reranker,
+    llm: LLMClient,
+    threshold: float | None,
+) -> FastAPI:
+    app = FastAPI(title="hybrid-rag")
+
+    @app.post("/ask")
+    def ask(req: AskRequest) -> Answer:
+        with connect(db_url) as conn:
+            hits = search(
+                conn,
+                req.user,
+                req.question,
+                req.config,
+                embedder,
+                reranker if req.config == "hybrid_rerank" else None,
+            )
+        return answer(req.question, hits, llm, threshold if req.config == "hybrid_rerank" else None)
+
+    @app.get("/map")
+    def corpus_map(user: str) -> list[MapPoint]:
+        if user not in USERS:
+            return []
+        with connect(db_url) as conn, as_user(conn, user) as cur:
+            rows = cur.execute(
+                "SELECT id, umap_x, umap_y, doc_name, sector FROM chunks "
+                "WHERE umap_x IS NOT NULL AND sector = ANY(%s)",
+                (sorted(USERS[user]),),
+            ).fetchall()
+        return [MapPoint(chunk_id=r[0], x=r[1], y=r[2], doc_name=r[3], sector=r[4]) for r in rows]
+
+    @app.get("/", response_class=HTMLResponse)
+    def index() -> str:
+        return _static("index.html")
+
+    @app.get("/app.js")
+    def app_js() -> Response:
+        return Response(_static("app.js"), media_type="text/javascript")
+
+    return app
+
+
+def app_from_env() -> FastAPI:
+    """`uvicorn hybrid_rag.api:app_from_env --factory`: real models, embedder/reranker on CPU."""
+    import os
+
+    from agent_eval.llm import client_from_env
+    from hybrid_rag.harness_adapter import _threshold
+    from hybrid_rag.models import load_embedder, load_reranker
+
+    device = os.environ.get("HRAG_DEVICE", "cpu")
+    return create_app(
+        None, load_embedder(device), load_reranker(device), client_from_env("AGENT"), _threshold()
+    )

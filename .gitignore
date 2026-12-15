@@ -8,3 +8,4 @@ runs/*.tmp
 scratch/
 .pytest_cache/
 .ruff_cache/
+cases/generated/

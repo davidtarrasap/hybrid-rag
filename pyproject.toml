@@ -10,6 +10,7 @@ license = "MIT"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "agent-eval-harness",
+    "fastapi>=0.115",
     "httpx>=0.28",
     "numpy>=2.0",
     "pgvector>=0.4",
@@ -20,6 +21,7 @@ dependencies = [
     "rapidfuzz>=3.10",
     "typer>=0.15",
     "umap-learn>=0.5.7",
+    "uvicorn>=0.30",
 ]
 
 [project.scripts]

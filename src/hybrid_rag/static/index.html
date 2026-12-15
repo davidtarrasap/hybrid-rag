@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hybrid-rag · cited answers over SEC filings</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161a21; --line: #262c36; --text: #e6e8eb; --muted: #8a93a2;
+    --accent: #7cc4ff; --warn: #f2b84b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex;
+           align-items: baseline; gap: 14px; }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .02em; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(340px, 460px) 1fr; height: calc(100vh - 50px); }
+  aside { border-right: 1px solid var(--line); padding: 18px 20px; overflow: auto; }
+  form { display: grid; gap: 10px; }
+  label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+  select, textarea, button { font: inherit; color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  textarea { min-height: 76px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { background: #1f3a52; border-color: #2c5578; cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .6; cursor: progress; }
+  #answer { margin-top: 18px; }
+  #answer .text { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+                  padding: 12px 14px; white-space: pre-wrap; }
+  #answer .refused { border-color: #5a4720; color: var(--warn); }
+  .cite { display: inline-block; min-width: 1.6em; padding: 0 5px; margin: 0 1px; border-radius: 4px;
+          background: #1f3a52; color: var(--accent); cursor: pointer; font-size: 12px; text-align: center; }
+  .cite:hover, .cite.on { background: var(--accent); color: #0f1115; }
+  ol.sources { padding-left: 20px; color: var(--muted); font-size: 13px; }
+  ol.sources li { margin: 8px 0; }
+  ol.sources b { color: var(--text); font-weight: 600; }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  section.map { position: relative; }
+  svg { width: 100%; height: 100%; display: block; }
+  .legend { position: absolute; right: 14px; top: 12px; background: rgba(22,26,33,.9);
+            border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .legend div { display: flex; align-items: center; gap: 6px; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+         border-radius: 6px; padding: 6px 8px; font-size: 12px; max-width: 320px; display: none; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; height: auto; }
+                              section.map { height: 70vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>hybrid-rag</h1>
+  <p>Cited answers over 84 SEC filings · permissions by sector · the map shows what each method retrieves</p>
+</header>
+<main>
+  <aside>
+    <form id="ask">
+      <div class="row">
+        <label>User
+          <select id="user">
+            <option value="admin">admin (all sectors)</option>
+            <option value="analyst_tech">analyst_tech</option>
+            <option value="analyst_consumer">analyst_consumer</option>
+            <option value="analyst_health_industrials">analyst_health_industrials</option>
+            <option value="analyst_financials">analyst_financials</option>
+          </select>
+        </label>
+        <label>Retrieval
+          <select id="config">
+            <option value="hybrid_rerank">hybrid + rerank</option>
+            <option value="hybrid">hybrid (RRF)</option>
+            <option value="bm25">BM25 only</option>
+            <option value="dense">dense only</option>
+          </select>
+        </label>
+      </div>
+      <label>Question
+        <textarea id="question">What is the FY2018 capital expenditure amount (in USD millions) for 3M?</textarea>
+      </label>
+      <button id="go" type="submit">Ask</button>
+    </form>
+    <div id="answer" aria-live="polite"></div>
+  </aside>
+  <section class="map">
+    <svg id="map" role="img" aria-label="2D map of the corpus chunks"></svg>
+    <div class="legend" id="legend"></div>
+    <div class="tip" id="tip"></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from agent_eval.llm import ChatResponse, ScriptedLLM
+from hybrid_rag.api import create_app
+from hybrid_rag.models import FakeEmbedder, FakeReranker
+from tests.fixtures_corpus import load_corpus
+
+pytestmark = pytest.mark.db
+
+
+@pytest.fixture
+def client(conn: psycopg.Connection, db_url: str) -> TestClient:
+    load_corpus(conn)
+    from hybrid_rag.ingest import compute_umap
+
+    compute_umap(conn)
+    llm = ScriptedLLM([ChatResponse(content="Capex was $1,577 [1].")])
+    return TestClient(create_app(db_url, FakeEmbedder(), FakeReranker(), llm, threshold=None))
+
+
+def test_ask_returns_citations(client: TestClient) -> None:
+    r = client.post(
+        "/ask", json={"question": "capital expenditure", "user": "admin", "config": "hybrid_rerank"}
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["refused"] is False
+    assert body["citations"][0]["doc_name"] == "BANK_2022_10K"
+    assert body["citations"][0]["page"] == 50
+    assert body["hits"] and "rerank" in body["hits"][0]["scores"]
+
+
+def test_ask_unknown_user_is_422(client: TestClient) -> None:
+    r = client.post("/ask", json={"question": "x", "user": "mallory", "config": "bm25"})
+    assert r.status_code == 422
+
+
+def test_ask_unknown_config_is_422(client: TestClient) -> None:
+    r = client.post("/ask", json={"question": "x", "user": "admin", "config": "magic"})
+    assert r.status_code == 422
+
+
+def test_map_is_filtered_by_user(client: TestClient) -> None:
+    sectors = {
+        p["sector"] for p in client.get("/map", params={"user": "analyst_financials"}).json()
+    }
+    assert sectors == {"Financials"}
+    assert len(client.get("/map", params={"user": "admin"}).json()) == 72
+
+
+def test_index_page_is_served(client: TestClient) -> None:
+    r = client.get("/")
+    assert (r.status_code == 200 and "<svg" in r.text.lower()) or "d3" in r.text.lower()

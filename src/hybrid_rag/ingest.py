@@ -66,6 +66,7 @@ def compute_umap(conn: psycopg.Connection, seed: int = 13) -> None:
             "UPDATE chunks SET umap_x = %s, umap_y = %s WHERE id = %s",
             [(float(x), float(y), i) for i, (x, y) in zip(ids, coords, strict=True)],
         )
+    conn.commit()  # the SELECT above opened a transaction; the block only made a savepoint
 
 
 def _vec(value: object) -> np.ndarray:

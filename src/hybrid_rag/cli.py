@@ -160,6 +160,60 @@ def eval_retrieval(
 
 
 @app.command()
+def export_cases(
+    data: Path = DATA,
+    split_name: str = typer.Option("test", "--split"),
+    cases: Path = Path("cases/project.yaml"),
+    out: Path = Path("cases/generated"),
+    include_unreviewed: bool = False,
+) -> None:
+    """Write harness case files (one per user) for a split."""
+    from hybrid_rag.download import load_questions
+    from hybrid_rag.evalsets import load_project_cases
+    from hybrid_rag.export import export_cases as export
+
+    paths = export(
+        load_questions(data / "financebench.parquet"),
+        load_project_cases(cases, include_unreviewed),
+        split_name,
+        out,
+    )
+    for p in paths:
+        typer.echo(str(p))
+
+
+@app.command()
+def score_numeric(runs: list[Path], data: Path = DATA) -> None:
+    """Share of numeric FinanceBench answers that state the reference figure, per run file."""
+    from hybrid_rag.download import load_questions
+    from hybrid_rag.numeric import matches
+
+    reference = {q.id: q.answer for q in load_questions(data / "financebench.parquet")}
+    for path in runs:
+        run = json.loads(path.read_text(encoding="utf-8"))
+        hits = total = 0
+        for case in run["cases"]:
+            ref = reference.get(case["case_id"])
+            if ref is None:
+                continue
+            for attempt in case["attempts"]:
+                ok = matches(ref, attempt["trace"]["final_answer"])
+                if ok is not None:
+                    total += 1
+                    hits += ok
+        share = hits / total if total else 0.0
+        typer.echo(f"{path.stem}: numeric match {hits}/{total} = {share:.0%}")
+
+
+@app.command()
+def serve(host: str = "127.0.0.1", port: int = 8010) -> None:
+    """Serve the API and the demo page (embedder and reranker on CPU by default)."""
+    import uvicorn
+
+    uvicorn.run("hybrid_rag.api:app_from_env", factory=True, host=host, port=port)
+
+
+@app.command()
 def version() -> None:
     """Print the version."""
     typer.echo("hybrid-rag 0.1.0")
