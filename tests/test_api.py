@@ -53,3 +53,10 @@ def test_map_is_filtered_by_user(client: TestClient) -> None:
 def test_index_page_is_served(client: TestClient) -> None:
     r = client.get("/")
     assert (r.status_code == 200 and "<svg" in r.text.lower()) or "d3" in r.text.lower()
+
+
+def test_scripts_are_served_locally(client: TestClient) -> None:
+    page = client.get("/")
+    assert "https://" not in page.text.split("<script", 1)[1]  # no third-party scripts
+    assert "default-src 'self'" in page.headers["content-security-policy"]
+    assert client.get("/d3.min.js").status_code == 200

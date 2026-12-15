@@ -3,7 +3,7 @@
 from importlib import resources
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, field_validator
 
@@ -13,6 +13,9 @@ from hybrid_rag.db import as_user, connect
 from hybrid_rag.models import Embedder, Reranker
 from hybrid_rag.retrieve import search
 from hybrid_rag.users import USERS
+
+# Everything is served from this process (D3 is vendored); inline styles are the page's own.
+CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
 
 
 class AskRequest(BaseModel):
@@ -81,13 +84,20 @@ def create_app(
             ).fetchall()
         return [MapPoint(chunk_id=r[0], x=r[1], y=r[2], doc_name=r[3], sector=r[4]) for r in rows]
 
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["content-security-policy"] = CSP
+        response.headers["x-content-type-options"] = "nosniff"
+        return response
+
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
         return _static("index.html")
 
-    @app.get("/app.js")
-    def app_js() -> Response:
-        return Response(_static("app.js"), media_type="text/javascript")
+    @app.get("/{name}.js")
+    def script(name: Literal["app", "d3.min"]) -> Response:
+        return Response(_static(f"{name}.js"), media_type="text/javascript")
 
     return app
 
