@@ -14,12 +14,13 @@ CREATE TABLE IF NOT EXISTS documents (
   company    text NOT NULL,
   doc_type   text NOT NULL,
   doc_period int  NOT NULL,
-  sector     text NOT NULL
+  sector     text NOT NULL,
+  UNIQUE (doc_name, sector)
 );
 
 CREATE TABLE IF NOT EXISTS chunks (
   id        bigserial PRIMARY KEY,
-  doc_name  text NOT NULL REFERENCES documents (doc_name) ON DELETE CASCADE,
+  doc_name  text NOT NULL,
   page      int  NOT NULL,
   kind      text NOT NULL,
   header    text NOT NULL,
@@ -27,7 +28,10 @@ CREATE TABLE IF NOT EXISTS chunks (
   sector    text NOT NULL,
   embedding vector(1024),
   umap_x    real,
-  umap_y    real
+  umap_y    real,
+  -- A chunk's sector is its document's, kept in step by the database itself.
+  FOREIGN KEY (doc_name, sector) REFERENCES documents (doc_name, sector)
+    ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS chunks_bm25 ON chunks USING bm25 (id, header, text, sector);

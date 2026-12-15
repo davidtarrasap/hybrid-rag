@@ -50,3 +50,25 @@ def test_umap_fills_coordinates(conn: psycopg.Connection) -> None:
     load_chunks(conn, DOCS, _chunks(30), FakeEmbedder())
     compute_umap(conn)
     assert conn.execute("SELECT count(*) FROM chunks WHERE umap_x IS NULL").fetchone() == (0,)
+
+
+def test_sector_change_reaches_existing_chunks(conn: psycopg.Connection) -> None:
+    from hybrid_rag.ingest import upsert_documents
+
+    load_chunks(conn, DOCS, _chunks(), FakeEmbedder())
+    moved = DOCS[0].model_copy(update={"sector": "Utilities"})
+    upsert_documents(conn, [moved])
+    rows = conn.execute(
+        "SELECT DISTINCT sector FROM chunks WHERE doc_name = %s", (moved.doc_name,)
+    ).fetchall()
+    assert rows == [("Utilities",)]
+
+
+def test_chunk_sector_must_match_its_document(conn: psycopg.Connection) -> None:
+    load_chunks(conn, DOCS, _chunks(), FakeEmbedder())
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        conn.execute(
+            "INSERT INTO chunks (doc_name, page, kind, header, text, sector) "
+            "VALUES ('ACME_2018_10K', 0, 'text', 'h', 't', 'Financials')"
+        )
+    conn.rollback()
