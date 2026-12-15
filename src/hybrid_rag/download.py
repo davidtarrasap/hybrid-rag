@@ -2,20 +2,24 @@
 downloaded from their source (CC BY-NC 4.0, Islam et al., 2023, arXiv:2311.11944)."""
 
 from pathlib import Path
+from typing import Annotated
 
 import httpx
 import pyarrow.parquet as pq
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 PARQUET_URL = (
     "https://huggingface.co/datasets/PatronusAI/financebench/resolve/"
     "refs%2Fconvert%2Fparquet/default/train/0000.parquet"
 )
+# Document names become file names and URL paths: allow only what FinanceBench uses.
+DocName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_&.-]*$")]
+
 PDF_BASE = "https://raw.githubusercontent.com/patronus-ai/financebench/main/pdfs/"
 
 
 class Evidence(BaseModel):
-    doc_name: str
+    doc_name: DocName
     page: int  # 0-indexed over the PDF, as FinanceBench gives it (validated in pages.py)
     text: str  # the full text of that page
 
@@ -23,7 +27,7 @@ class Evidence(BaseModel):
 class Question(BaseModel):
     id: str
     company: str
-    doc_name: str
+    doc_name: DocName
     question_type: str
     question: str
     answer: str
@@ -35,7 +39,7 @@ class Question(BaseModel):
 
 
 class Document(BaseModel):
-    doc_name: str
+    doc_name: DocName
     company: str
     doc_type: str
     doc_period: int

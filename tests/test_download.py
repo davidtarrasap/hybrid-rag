@@ -69,3 +69,14 @@ def test_pdf_url_for_doc() -> None:
     assert pdf_url("3M_2018_10K") == (
         "https://raw.githubusercontent.com/patronus-ai/financebench/main/pdfs/3M_2018_10K.pdf"
     )
+
+
+def test_unsafe_doc_name_is_rejected(tmp_path: Path) -> None:
+    import pydantic
+    import pytest
+
+    rows = [_row(1, "../../evil", "Evil", "Industrials", [0])]
+    path = tmp_path / "bad.parquet"
+    pq.write_table(pa.Table.from_pylist(rows), path)
+    with pytest.raises(pydantic.ValidationError):
+        load_questions(path)
