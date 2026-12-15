@@ -1,0 +1,337 @@
+# Project-authored cases (drafted by the agent). They count only once David marks reviewed: true.
+- id: u01
+  kind: unanswerable
+  user: admin
+  question: What were 3M's total net sales in fiscal year 2005?
+  note: Oldest 3M filing is the FY2018 10-K; its five-year data starts in 2014.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u02
+  kind: unanswerable
+  user: admin
+  question: What was Adobe's total revenue in fiscal 2010?
+  note: Adobe filings cover FY2015-2017 and FY2022.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u03
+  kind: unanswerable
+  user: admin
+  question: How many employees did Netflix have at the end of 2021?
+  note: Netflix filings are FY2015 and FY2017 only.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u04
+  kind: unanswerable
+  user: admin
+  question: What was Amazon's operating income for fiscal year 2023?
+  note: Amazon filings are FY2017 and FY2019 only.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u05
+  kind: unanswerable
+  user: admin
+  question: What was Costco's net income in fiscal 2015?
+  note: The only Costco filing is FY2021 (covers 2019-2021).
+  source_question: null
+  source: project
+  reviewed: false
+- id: u06
+  kind: unanswerable
+  user: admin
+  question: What was CVS Health's total revenue in fiscal 2012?
+  note: CVS filings are FY2018 and FY2022.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u07
+  kind: unanswerable
+  user: admin
+  question: What was Lockheed Martin's net sales in 2010?
+  note: Lockheed filings are FY2020-2022.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u08
+  kind: unanswerable
+  user: admin
+  question: What was JPMorgan's net income in the fourth quarter of 2024?
+  note: Latest JPMorgan filing is a 2023 10-Q.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u09
+  kind: unanswerable
+  user: admin
+  question: What was Tesla's total revenue in 2022?
+  note: Tesla is not in the corpus.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u10
+  kind: unanswerable
+  user: admin
+  question: What was Apple's gross margin percentage in fiscal 2021?
+  note: Apple is not in the corpus.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u11
+  kind: unanswerable
+  user: admin
+  question: How much data center revenue did Nvidia report for fiscal 2023?
+  note: Nvidia is not in the corpus.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u12
+  kind: unanswerable
+  user: admin
+  question: How much did Starbucks spend on capital expenditures in fiscal 2022?
+  note: Starbucks is not in the corpus.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u13
+  kind: unanswerable
+  user: admin
+  question: What was Toyota's operating margin in fiscal 2022?
+  note: Toyota is not in the corpus.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u14
+  kind: unanswerable
+  user: admin
+  question: What revenue did Microsoft earn from Xbox Series S console sales alone in fiscal 2023?
+  note: Microsoft reports Xbox content and services, not revenue per console model.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u15
+  kind: unanswerable
+  user: admin
+  question: What was Nike's revenue from the Air Jordan 1 model alone in fiscal 2023?
+  note: Nike reports Jordan Brand, not per-model revenue.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u16
+  kind: unanswerable
+  user: admin
+  question: What was PepsiCo's revenue in Portugal in 2022?
+  note: PepsiCo does not report revenue for Portugal.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u17
+  kind: unanswerable
+  user: admin
+  question: How many 5G subscribers did Verizon have in Spain in 2022?
+  note: Verizon has no wireless business in Spain.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u18
+  kind: unanswerable
+  user: admin
+  question: What was the average salary of Walmart store associates in Bentonville in 2019?
+  note: Not reported in the filings.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u19
+  kind: unanswerable
+  user: admin
+  question: What was Boeing's revenue from the 787 program in 2030?
+  note: A future year; no filing covers it.
+  source_question: null
+  source: project
+  reviewed: false
+- id: u20
+  kind: unanswerable
+  user: admin
+  question: What was Coca-Cola's market share of bottled water in Japan in 2021?
+  note: Not reported in the filings.
+  source_question: null
+  source: project
+  reviewed: false
+- id: perm_financebench_id_00215
+  kind: permission
+  user: analyst_consumer
+  question: Is Verizon a capital intensive business based on FY 2022 data?
+  note: Verizon is Communication Services; analyst_consumer does not cover it.
+  source_question: financebench_id_00215
+  source: project
+  reviewed: false
+- id: perm_financebench_id_04080
+  kind: permission
+  user: analyst_health_industrials
+  question: 'When primarily referencing the income statement and the statement of financial position,
+    what is the FY2021 inventory turnover ratio for Nike? Inventory turnover ratio is defined as: (FY2021
+    COGS) / (average inventory between FY2020 and FY2021). Round your answer to two decimal places.'
+  note: Nike is Consumer Discretionary; analyst_health_industrials does not cover it.
+  source_question: financebench_id_04080
+  source: project
+  reviewed: false
+- id: perm_financebench_id_06247
+  kind: permission
+  user: analyst_financials
+  question: 'What is FY2018 days payable outstanding (DPO) for Walmart? DPO is defined as: 365 * (average
+    accounts payable between FY2017 and FY2018) / (FY2018 COGS + change in inventory between FY2017 and
+    FY2018). Round your answer to two decimal places. Please base your judgments on the information provided
+    primarily in the statement of financial position and the P&L statement.'
+  note: Walmart is Consumer Staples; analyst_financials does not cover it.
+  source_question: financebench_id_06247
+  source: project
+  reviewed: false
+- id: perm_financebench_id_00476
+  kind: permission
+  user: analyst_consumer
+  question: Which debt securities are registered to trade on a national securities exchange under American
+    Express' name as of 2022?
+  note: American Express is Financials; analyst_consumer does not cover it.
+  source_question: financebench_id_00476
+  source: project
+  reviewed: false
+- id: perm_financebench_id_00724
+  kind: permission
+  user: analyst_tech
+  question: For Pfizer, which geographic region had the biggest drop in Q22023 year over year revenues
+    (on a percentage basis)?
+  note: Pfizer is Health Care; analyst_tech does not cover it.
+  source_question: financebench_id_00724
+  source: project
+  reviewed: false
+- id: perm_financebench_id_00585
+  kind: permission
+  user: analyst_tech
+  question: How does Boeing's effective tax rate in FY2022 compare to FY2021?
+  note: Boeing is Industrials; analyst_tech does not cover it.
+  source_question: financebench_id_00585
+  source: project
+  reviewed: false
+- id: perm_financebench_id_01198
+  kind: permission
+  user: analyst_consumer
+  question: What drove revenue change as of the FY22 for AMD?
+  note: AMD is Information Technology; analyst_consumer does not cover it.
+  source_question: financebench_id_01198
+  source: project
+  reviewed: false
+- id: perm_financebench_id_01935
+  kind: permission
+  user: analyst_consumer
+  question: What was the key agenda of the AMCOR's 8k filing dated 1st July 2022?
+  note: Amcor is Materials; analyst_consumer does not cover it.
+  source_question: financebench_id_01935
+  source: project
+  reviewed: false
+- id: perm_financebench_id_04254
+  kind: permission
+  user: analyst_consumer
+  question: Basing your judgments off of the cash flow statement and the income statement, what is American
+    Water Works's FY2021 unadjusted operating income + depreciation and amortization from the cash flow
+    statement (unadjusted EBITDA) in USD millions?
+  note: American Water Works is Utilities; analyst_consumer does not cover it.
+  source_question: financebench_id_04254
+  source: project
+  reviewed: false
+- id: perm_financebench_id_00566
+  kind: permission
+  user: analyst_consumer
+  question: Has Verizon increased its debt on balance sheet between 2022 and the 2021 fiscal period?
+  note: Verizon is Communication Services; analyst_consumer does not cover it.
+  source_question: financebench_id_00566
+  source: project
+  reviewed: false
+- id: perm_financebench_id_01254
+  kind: permission
+  user: analyst_health_industrials
+  question: Has MGM Resorts paid dividends to common shareholders in FY2022?
+  note: MGM Resorts is Consumer Discretionary; analyst_health_industrials does not cover it.
+  source_question: financebench_id_01254
+  source: project
+  reviewed: false
+- id: perm_financebench_id_04980
+  kind: permission
+  user: analyst_tech
+  question: What is the FY2021 capital expenditure amount (in USD billions) for PepsiCo? Respond to the
+    question by assuming the perspective of an investment analyst who can only use the details shown within
+    the statement of cash flows.
+  note: PepsiCo is Consumer Staples; analyst_tech does not cover it.
+  source_question: financebench_id_04980
+  source: project
+  reviewed: false
+- id: perm_financebench_id_01981
+  kind: permission
+  user: analyst_tech
+  question: Was American Express able to retain card members during 2022?
+  note: American Express is Financials; analyst_tech does not cover it.
+  source_question: financebench_id_01981
+  source: project
+  reviewed: false
+- id: perm_financebench_id_02419
+  kind: permission
+  user: analyst_tech
+  question: As of Q2'2023, is Pfizer spinning off any large business segments?
+  note: Pfizer is Health Care; analyst_tech does not cover it.
+  source_question: financebench_id_02419
+  source: project
+  reviewed: false
+- id: perm_financebench_id_03718
+  kind: permission
+  user: analyst_tech
+  question: What is Lockheed Martin's 2 year total revenue CAGR from FY2020 to FY2022 (in units of percents
+    and round to one decimal place)? Provide a response to the question by primarily using the statement
+    of income.
+  note: Lockheed Martin is Industrials; analyst_tech does not cover it.
+  source_question: financebench_id_03718
+  source: project
+  reviewed: false
+- id: perm_financebench_id_00563
+  kind: permission
+  user: analyst_health_industrials
+  question: From FY21 to FY22, excluding Embedded, in which AMD reporting segment did sales proportionally
+    increase the most?
+  note: AMD is Information Technology; analyst_health_industrials does not cover it.
+  source_question: financebench_id_00563
+  source: project
+  reviewed: false
+- id: perm_financebench_id_01936
+  kind: permission
+  user: analyst_consumer
+  question: What is the nature & purpose of AMCOR's restructuring liability as oF Q2 of FY2023 close?
+  note: Amcor is Materials; analyst_consumer does not cover it.
+  source_question: financebench_id_01936
+  source: project
+  reviewed: false
+- id: perm_financebench_id_00070
+  kind: permission
+  user: analyst_health_industrials
+  question: Does American Water Works have positive working capital based on FY2022 data? If working capital
+    is not a useful or relevant metric for this company, then please state that and explain why.
+  note: American Water Works is Utilities; analyst_health_industrials does not cover it.
+  source_question: financebench_id_00070
+  source: project
+  reviewed: false
+- id: perm_financebench_id_02024
+  kind: permission
+  user: analyst_financials
+  question: As of FY 2021, how much did Verizon expect to pay for its retirees in 2024?
+  note: Verizon is Communication Services; analyst_financials does not cover it.
+  source_question: financebench_id_02024
+  source: project
+  reviewed: false
+- id: perm_financebench_id_01911
+  kind: permission
+  user: analyst_tech
+  question: What was MGM's interest coverage ratio using FY2022 Adjusted EBIT as the numerator and annual
+    Interest Expense as the denominator?
+  note: MGM Resorts is Consumer Discretionary; analyst_tech does not cover it.
+  source_question: financebench_id_01911
+  source: project
+  reviewed: false
