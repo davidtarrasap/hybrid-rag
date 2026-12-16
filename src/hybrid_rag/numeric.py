@@ -27,6 +27,7 @@ _NUM = re.compile(
 )
 _CITATION = re.compile(r"\[\d+\]")
 _ASKED_UNIT = re.compile(r"\b(thousand|million|billion)s?\b", re.IGNORECASE)
+_NAMES = re.compile(r"\b(?:FY|Q|H)\d+\b|\b(?:10|8)-?[KQ]\b", re.IGNORECASE)  # FY22, Q2, 10-K
 MAX_PROSE_WORDS = 8  # a numeric reference is a figure with a short label at most
 
 
@@ -40,7 +41,9 @@ class Figure(BaseModel):
 
 def figures(text: str) -> list[Figure]:
     found = []
-    for m in _NUM.finditer(_CITATION.sub(" ", text)):
+    # Padded table cells hold long runs of spaces, on which _NUM would backtrack for minutes.
+    text = re.sub(r"\s+", " ", _CITATION.sub(" ", text))
+    for m in _NUM.finditer(text):
         raw = m.group("num").replace(",", "")
         scale_word = (m.group("scale") or "").lower()
         percent = bool(m.group("pct"))
@@ -97,3 +100,22 @@ def matches(reference: str, answer: str, question: str = "") -> bool | None:
         return abs(a.value - r.value) <= tolerance
 
     return any(same(r, a) for r in refs for a in figures(answer))
+
+
+def found_in(answer: str, source: str) -> tuple[int, int]:
+    """(figures of `answer` that `source` states, figures of `answer`). Filings give their units in
+    a heading, so a source figure also counts as thousands, millions or billions. Signs are
+    ignored: a loss is written both ways. Figures the answer calculated count as missing."""
+    stated = figures(source)
+    scales = [Decimal(10) ** e for e in (0, 3, 6, 9)]
+
+    def same(a: Figure, s: Figure) -> bool:
+        if a.percent != s.percent:
+            return False
+        options = [s] if s.percent or s.scaled else [_rescale(s, k) for k in scales]
+        return any(
+            abs(abs(a.value) - abs(o.value)) <= max(o.tolerance, a.tolerance) for o in options
+        )
+
+    wanted = figures(_NAMES.sub(" ", answer))
+    return sum(any(same(a, s) for s in stated) for a in wanted), len(wanted)

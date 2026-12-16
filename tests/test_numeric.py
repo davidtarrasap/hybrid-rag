@@ -1,6 +1,7 @@
+import time
 from decimal import Decimal
 
-from hybrid_rag.numeric import figures, matches
+from hybrid_rag.numeric import figures, found_in, matches
 
 
 def test_figures_scale_units() -> None:
@@ -58,3 +59,31 @@ def test_padding_zeros_are_not_precision() -> None:
 def test_answer_rounded_to_three_digits_matches_a_longer_reference() -> None:
     assert matches("$32,502 million", "The notional was $32.5 billion [3].") is True
     assert matches("$32,502 million", "The notional was $33 billion [3].") is False
+
+
+def test_found_in_source_allows_table_units_and_signs() -> None:
+    table = "(in millions) | Revenue | 1,577 | (203.1) | 12.6%"
+    assert found_in(
+        "Revenue was $1,577 million, a loss of $203.1 million, 12.6% up [1].", table
+    ) == (
+        3,
+        3,
+    )
+    assert found_in("Revenue was $1.58 billion.", table) == (1, 1)
+
+
+def test_found_in_source_counts_what_is_missing() -> None:
+    assert found_in("It rose from 10.0% to 12.6% in 2022 [1].", "12.6% | 2022") == (1, 2)
+    assert found_in("Revenue was 12.6 million.", "12.6%") == (0, 1)
+    assert found_in("No figures here [1].", "12.6%") == (0, 0)
+
+
+def test_padded_tables_do_not_stall_the_parser() -> None:
+    row = "| Revenue" + " " * 1500 + "| 1,577" + " " * 1500 + "|\n"
+    start = time.perf_counter()
+    assert found_in("Revenue was $1,577.", row * 3) == (1, 1)
+    assert time.perf_counter() - start < 1
+
+
+def test_period_and_form_names_are_not_figures_to_find() -> None:
+    assert found_in("In Q2 of FY22 the 10-K and 10K show 12.6%.", "12.6%") == (1, 1)

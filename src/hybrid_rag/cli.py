@@ -227,6 +227,22 @@ def faithfulness(run: Path, retrieval: Path, out: Path, user: str = "admin") -> 
 
 
 @app.command()
+def score_sources(run: Path) -> None:
+    """Share of the figures in a faithfulness run's answers that the cited excerpts state."""
+    from agent_eval.runner import load_run
+    from hybrid_rag.numeric import found_in
+
+    counts = [
+        found_in(c.attempts[0].trace.final_answer, (c.rubric or "").split("Cited excerpts:\n")[1])
+        for c in load_run(run).cases
+    ]
+    found, total = sum(f for f, _ in counts), sum(t for _, t in counts)
+    whole = sum(f == t for f, t in counts)
+    typer.echo(f"{run.stem}: {found}/{total} figures are in the cited excerpts")
+    typer.echo(f"{whole}/{len(counts)} answers have every figure in them")
+
+
+@app.command()
 def label_sheet(
     runs: list[Path],
     sheet: Annotated[Path, typer.Option()],

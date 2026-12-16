@@ -1,7 +1,7 @@
-"""Latency in the demo setup: one question at a time, embedder and reranker on CPU, answer model
-on GPU. Writes p50/p95 per config to runs/latency.json. Run it with nothing else using the machine.
+"""Latency one question at a time, answer model on GPU. Writes p50/p95 per config. Run it with
+nothing else using the machine.
 
-    uv run python scripts/latency.py [--questions 30]
+    uv run python scripts/latency.py [--questions 30] [--embed-device cpu] [--rerank-device cuda]
 """
 
 import argparse
@@ -29,17 +29,23 @@ def percentiles(values: list[float]) -> dict[str, float]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--questions", type=int, default=30)
-    n = parser.parse_args().questions
+    parser.add_argument("--embed-device", default="cpu")
+    parser.add_argument("--rerank-device", default="cpu")
+    parser.add_argument("--configs", nargs="+", default=list(CONFIGS), choices=CONFIGS)
+    parser.add_argument("--out", type=Path, default=Path("runs/latency.json"))
+    args = parser.parse_args()
+    n = args.questions
 
     _, test = split(load_questions(Path("data/financebench.parquet")))
     questions = [q.question for q in random.Random(SEED).sample(test, n)]
-    embedder, reranker, llm = load_embedder("cpu"), load_reranker("cpu"), AnswerClient.from_env()
+    embedder, reranker = load_embedder(args.embed_device), load_reranker(args.rerank_device)
+    llm = AnswerClient.from_env()
     results = {}
     with connect() as conn:
         # Load every model before timing.
         warm = search(conn, "admin", questions[0], "hybrid_rerank", embedder, reranker)
         answer(questions[0], warm, llm, None, embedder.count_tokens)
-        for config in CONFIGS:
+        for config in args.configs:
             retrieve, total = [], []
             for question in questions:
                 start = time.perf_counter()
@@ -50,11 +56,12 @@ def main() -> None:
                 total.append(time.perf_counter() - start)
             results[config] = {
                 "questions": n,
+                "devices": {"embedder": args.embed_device, "reranker": args.rerank_device},
                 "retrieve_s": percentiles(retrieve),
                 "total_s": percentiles(total),
             }
             print(config, results[config], flush=True)
-            Path("runs/latency.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+            args.out.write_text(json.dumps(results, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
