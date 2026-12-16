@@ -6,6 +6,7 @@ const color = d3.scaleOrdinal(SECTORS,
 const svg = d3.select("#map");
 const tip = document.getElementById("tip");
 let points = [], dots, x, y, hitsById = new Map();
+let session = 0;  // changes with the user, so a late reply for the previous one is dropped
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -16,8 +17,18 @@ function legend(sectors) {
     .map((s) => `<div><i style="background:${color(s)}"></i>${esc(s)}</div>`).join("");
 }
 
+function showError(message) {
+  document.getElementById("answer").innerHTML = `<div class="text refused">${esc(message)}</div>`;
+}
+
 async function loadMap(user) {
-  points = await (await fetch(`/map?user=${encodeURIComponent(user)}`)).json();
+  const mine = ++session;
+  const r = await fetch(`/map?user=${encodeURIComponent(user)}`);
+  const loaded = r.ok ? await r.json() : [];
+  if (mine !== session) return;
+  if (!r.ok) showError("Could not load the map. Check the server log.");
+  points = loaded;
+  hitsById = new Map();
   const { width, height } = svg.node().getBoundingClientRect();
   x = d3.scaleLinear(d3.extent(points, (p) => p.x), [30, width - 30]);
   y = d3.scaleLinear(d3.extent(points, (p) => p.y), [height - 30, 30]);
@@ -76,6 +87,7 @@ function render(a) {
 document.getElementById("ask").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("go");
+  const mine = session;
   btn.disabled = true; btn.textContent = "Searching…";
   try {
     const body = { question: document.getElementById("question").value,
@@ -86,9 +98,10 @@ document.getElementById("ask").addEventListener("submit", async (e) => {
       const { detail } = await r.json().catch(() => ({}));
       throw new Error((Array.isArray(detail) ? detail[0]?.msg : detail) || r.statusText);
     }
-    render(await r.json());
+    const reply = await r.json();
+    if (mine === session) render(reply);
   } catch (err) {
-    document.getElementById("answer").innerHTML = `<div class="text refused">${esc(err.message)}</div>`;
+    if (mine === session) showError(err.message);
   } finally { btn.disabled = false; btn.textContent = "Ask"; }
 });
 

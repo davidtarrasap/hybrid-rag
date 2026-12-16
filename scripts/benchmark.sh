@@ -34,6 +34,16 @@ for config in $CONFIGS; do
   uv run evals judge "runs/$SPLIT-$config-admin.json" --cases "cases/generated/$SPLIT-admin.yaml"
 done
 
+# Correctness whichever filing is cited (the first judge pass skips answers that fail the checks).
+for config in $CONFIGS; do
+  uv run evals judge "runs/$SPLIT-$config-admin.json" --cases "cases/generated/$SPLIT-admin.yaml" \
+    --judge-all --out "runs/$SPLIT-$config-admin-judgeall.json"
+done
+uv run hrag faithfulness "runs/$SPLIT-hybrid_rerank-admin.json" "$HRAG_REPLAY" \
+  "runs/$SPLIT-hybrid_rerank-faithfulness.json"
+uv run hrag score-sources "runs/$SPLIT-hybrid_rerank-faithfulness.json"
+if [ "$SPLIT" = test ]; then uv run python scripts/summary.py; fi
+
 uv run hrag score-numeric runs/"$SPLIT"-*-admin.json
 uv run evals report "runs/$SPLIT-hybrid_rerank-admin.json" --baseline "runs/$SPLIT-bm25-admin.json" \
   --out "reports/$SPLIT-rerank-vs-bm25.html"

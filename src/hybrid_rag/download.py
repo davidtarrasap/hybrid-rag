@@ -1,5 +1,5 @@
-"""FinanceBench questions and the filings they cite. Neither is redistributed: both are
-downloaded from their source (CC BY-NC 4.0, Islam et al., 2023, arXiv:2311.11944)."""
+"""FinanceBench questions and the filings they cite. Both are downloaded
+from their source (CC BY-NC 4.0, Islam et al., 2023, arXiv:2311.11944)."""
 
 from pathlib import Path
 from typing import Annotated

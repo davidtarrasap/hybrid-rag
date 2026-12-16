@@ -69,7 +69,7 @@ class FakeReranker:
 
 class QwenEmbedder:
     def __init__(self, device: str | None = None, batch_size: int = 16) -> None:
-        from sentence_transformers import SentenceTransformer
+        from sentence_transformers import SentenceTransformer  # pyright: ignore[reportMissingImports]
 
         kwargs = {"torch_dtype": "float16"} if device != "cpu" else {}
         self.model = SentenceTransformer(EMBED_MODEL, device=device, model_kwargs=kwargs)
@@ -94,7 +94,7 @@ class QwenEmbedder:
 class BgeReranker:
     def __init__(self, device: str | None = None, batch_size: int = 4) -> None:
         # 500 MB less GPU memory than batches of 16 and no slower: it shares 8 GB with the LLM.
-        from sentence_transformers import CrossEncoder
+        from sentence_transformers import CrossEncoder  # pyright: ignore[reportMissingImports]
 
         kwargs = {"torch_dtype": "float16"} if device != "cpu" else {}
         self.model = CrossEncoder(RERANK_MODEL, device=device, model_kwargs=kwargs)
@@ -111,16 +111,26 @@ def fake_models() -> bool:
     return os.environ.get("HRAG_FAKE_MODELS", "0") == "1"
 
 
+def _has_gpu() -> bool:
+    if fake_models():
+        return False
+    import torch  # pyright: ignore[reportMissingImports]
+
+    return torch.cuda.is_available()
+
+
+def batch_device(choice: str, has_gpu: bool | None = None) -> str:
+    """Where offline jobs (ingest, benchmark) run: "auto" takes the GPU if there is one."""
+    if choice != "auto":
+        return choice
+    return "cuda" if (_has_gpu() if has_gpu is None else has_gpu) else "cpu"
+
+
 def devices(has_gpu: bool | None = None) -> tuple[str, str]:
     """(embedder, reranker). Reranking 50 chunks takes over a minute on a laptop CPU and about a
     second on its GPU, where it fits beside the 8B answer model; one query embeds fast on CPU."""
     if has_gpu is None:
-        if fake_models():
-            has_gpu = False
-        else:
-            import torch
-
-            has_gpu = torch.cuda.is_available()
+        has_gpu = _has_gpu()
     return (
         os.environ.get("HRAG_DEVICE") or "cpu",
         os.environ.get("HRAG_RERANK_DEVICE") or ("cuda" if has_gpu else "cpu"),
@@ -131,7 +141,7 @@ def load_token_counter() -> Callable[[str], int]:
     """The embedder's token count without loading its weights."""
     if fake_models():
         return FakeEmbedder().count_tokens
-    from transformers import AutoTokenizer
+    from transformers import AutoTokenizer  # pyright: ignore[reportMissingImports]
 
     tokenizer = AutoTokenizer.from_pretrained(EMBED_MODEL)
     return lambda text: len(tokenizer(text, add_special_tokens=False)["input_ids"])

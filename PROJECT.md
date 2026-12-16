@@ -23,17 +23,18 @@ El RAG es lo más pedido en empresa, pero el "chat con tus PDFs" no distingue a 
 
 **Anti-objetivo:** subir números sin un dataset de evaluación construido con cuidado (preguntas de distintos tipos: factuales, multi-documento, sin respuesta).
 
-## Stack propuesto (por confirmar)
+## Stack
 
-Python, FastAPI, Postgres + pgvector (o Qdrant) con BM25, embeddings y reranker open source locales (familias BGE/E5/Qwen3-Embedding), LLM gratuito para generar las respuestas, y frontend ligero (Next.js o HTML + D3/deck.gl) para el mapa.
+Python, FastAPI, Postgres con ParadeDB (BM25 y pgvector), Qwen3-Embedding-0.6B, bge-reranker-v2-m3, qwen3-8b en Ollama y una página con D3 para el mapa.
 
-## Decisiones abiertas
+## Decisiones tomadas
 
-1. Corpus (BOE, SEC u otro). El tamaño de descarga debe quedarse por debajo de 2 GB.
-2. Vector store: pgvector (encaja con Supabase y Postgres) o Qdrant.
-3. Si la UI va dentro del repo o como página aparte.
+1. Corpus: informes de la SEC con las preguntas de FinanceBench.
+2. Todo en Postgres con ParadeDB.
+3. La UI va dentro del repo, servida por la propia API.
 
 ## Estado
 
 - 14-12-2026: definido. Va después de 02.
 - 15-12-2026: diseño aprobado (`docs/design.md`): FinanceBench (84 documentos SEC, 150 preguntas), permisos por sector con RLS, todo en Postgres con ParadeDB, revisión humana de casos y calibración del juez. Plan en `PLAN.md` (tareas 0–12).
+- 16-12-2026: benchmark de test cerrado. Gana híbrida + reranker: recall@10 76%, 38% de respuestas correctas con la cita anotada (42% con cualquier cita), 0 fugas, 4,8 s de mediana. Ventaja sobre dense no concluyente (p = 0,14). Juez calibrado con 32 etiquetas a ciegas de David: 78%, kappa 0,56. Revisión final y de seguridad hechas y corregidas.

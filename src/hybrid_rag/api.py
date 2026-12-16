@@ -1,6 +1,7 @@
 """FastAPI service: cited answers for a test user, and the corpus map that user may see."""
 
 import logging
+import threading
 from importlib import resources
 from typing import Literal
 
@@ -61,11 +62,13 @@ def create_app(
     threshold: float | None,
 ) -> FastAPI:
     app = FastAPI(title="hybrid-rag")
+    # One tokenizer, one GPU: requests run in threads, so questions take turns.
+    one_at_a_time = threading.Lock()
 
     @app.post("/ask")
     def ask(req: AskRequest) -> Answer:
         try:
-            with connect(db_url) as conn:
+            with one_at_a_time, connect(db_url) as conn:
                 hits = search(
                     conn,
                     req.user,
@@ -74,8 +77,8 @@ def create_app(
                     embedder,
                     reranker if req.config == "hybrid_rerank" else None,
                 )
-            limit = threshold if req.config == "hybrid_rerank" else None
-            return answer(req.question, hits, llm, limit, embedder.count_tokens)
+                limit = threshold if req.config == "hybrid_rerank" else None
+                return answer(req.question, hits, llm, limit, embedder.count_tokens)
         except Exception as exc:  # database, GPU or Ollama: details go to the log, not the user
             log.exception("ask failed")
             raise HTTPException(503, "Could not answer right now. Check the server log.") from exc
@@ -84,12 +87,16 @@ def create_app(
     def corpus_map(user: str) -> list[MapPoint]:
         if user not in USERS:
             return []
-        with connect(db_url) as conn, as_user(conn, user) as cur:
-            rows = cur.execute(
-                "SELECT id, umap_x, umap_y, doc_name, sector FROM chunks "
-                "WHERE umap_x IS NOT NULL AND sector = ANY(%s)",
-                (sorted(USERS[user]),),
-            ).fetchall()
+        try:
+            with connect(db_url) as conn, as_user(conn, user) as cur:
+                rows = cur.execute(
+                    "SELECT id, umap_x, umap_y, doc_name, sector FROM chunks "
+                    "WHERE umap_x IS NOT NULL AND sector = ANY(%s)",
+                    (sorted(USERS[user]),),
+                ).fetchall()
+        except Exception as exc:
+            log.exception("map failed")
+            raise HTTPException(503, "Could not load the map. Check the server log.") from exc
         return [MapPoint(chunk_id=r[0], x=r[1], y=r[2], doc_name=r[3], sector=r[4]) for r in rows]
 
     @app.middleware("http")

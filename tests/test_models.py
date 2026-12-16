@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from hybrid_rag.models import FakeEmbedder, FakeReranker, devices
+from hybrid_rag.models import FakeEmbedder, FakeReranker, batch_device, devices
 
 
 def test_fake_embedder_is_deterministic_and_normalised() -> None:
@@ -37,3 +37,9 @@ def test_devices_can_be_set(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HRAG_DEVICE", "cuda")
     monkeypatch.setenv("HRAG_RERANK_DEVICE", "cpu")
     assert devices(has_gpu=True) == ("cuda", "cpu")
+
+
+def test_batch_device_uses_the_gpu_only_if_there_is_one() -> None:
+    assert batch_device("auto", has_gpu=True) == "cuda"
+    assert batch_device("auto", has_gpu=False) == "cpu"
+    assert batch_device("cpu", has_gpu=True) == "cpu"

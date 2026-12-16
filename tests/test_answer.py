@@ -84,3 +84,11 @@ def test_the_best_chunk_is_always_sent() -> None:
     long = [HITS[0].model_copy(update={"text": "word " * 9000})]
     model = llm("A fact [1].")
     assert not answer("q?", long, model, None, count_tokens=lambda t: len(t.split())).refused
+
+
+def test_a_refusal_that_cites_something_is_still_a_refusal() -> None:
+    text = f"Excerpt [1] covers another year. However, {REFUSAL}"
+    a = answer("q?", HITS, llm(text), None)
+    assert a.refused and a.text == REFUSAL and a.citations == []
+    curly = "I can\u2019t find evidence for that in the excerpts [2]."
+    assert answer("q?", HITS, llm(curly), None).refused

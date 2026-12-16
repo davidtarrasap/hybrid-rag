@@ -63,7 +63,7 @@ def validate_pages(data: Path = DATA) -> None:
 
 
 @app.command()
-def ingest(data: Path = DATA, device: str = "cuda", only: str | None = None) -> None:
+def ingest(data: Path = DATA, device: str = "auto", only: str | None = None) -> None:
     """Chunk the parsed filings, embed them and load them into Postgres (per document)."""
     import time
 
@@ -71,13 +71,13 @@ def ingest(data: Path = DATA, device: str = "cuda", only: str | None = None) -> 
     from hybrid_rag.db import apply_schema, connect
     from hybrid_rag.download import documents, load_questions
     from hybrid_rag.ingest import load_chunks
-    from hybrid_rag.models import load_embedder
+    from hybrid_rag.models import batch_device, load_embedder
     from hybrid_rag.parse import parse_pdf
 
     docs = documents(load_questions(data / "financebench.parquet"))
     if only:
         docs = [d for d in docs if d.doc_name == only]
-    embedder = load_embedder(device)
+    embedder = load_embedder(batch_device(device))
     with connect() as conn:
         apply_schema(conn)
         for i, doc in enumerate(docs, 1):
@@ -104,7 +104,7 @@ def eval_retrieval(
     data: Path = DATA,
     split_name: str = typer.Option("test", "--split"),
     configs: str = "bm25,dense,hybrid,hybrid_rerank",
-    device: str = "cuda",
+    device: str = "auto",
     cases: Path = Path("cases/project.yaml"),
     include_unreviewed: bool = False,
 ) -> None:
@@ -113,7 +113,7 @@ def eval_retrieval(
     from hybrid_rag.download import load_questions
     from hybrid_rag.eval_retrieval import leaks, metrics, run_retrieval, true_sectors
     from hybrid_rag.evalsets import load_project_cases, project_split, split
-    from hybrid_rag.models import load_embedder, load_reranker
+    from hybrid_rag.models import batch_device, load_embedder, load_reranker
     from hybrid_rag.pages import validate_all
     from hybrid_rag.parse import page_texts
 
@@ -125,6 +125,7 @@ def eval_retrieval(
     jobs = [(q.id, "admin", q.question) for q in chosen]
     jobs += [(c.id, c.user, c.question) for c in project]
     names = [c.strip() for c in configs.split(",")]
+    device = batch_device(device)
     reranker = load_reranker(device) if "hybrid_rerank" in names else None
     out = Path("runs") / f"retrieval-{split_name}.jsonl"
     with connect() as conn:

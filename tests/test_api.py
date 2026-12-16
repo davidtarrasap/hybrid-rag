@@ -1,3 +1,6 @@
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -80,3 +83,35 @@ def test_a_model_failure_is_readable_json_without_internals(
     assert "answer" in r.json()["detail"]
     assert "secret-host" not in r.text
     assert "default-src 'self'" in r.headers["content-security-policy"]
+
+
+def test_questions_do_not_share_the_models_at_the_same_time(
+    conn: psycopg.Connection, db_url: str
+) -> None:
+    class Watched(FakeReranker):
+        busy = False
+        overlapped = False
+
+        def score(self, query: str, texts: list[str]) -> list[float]:
+            self.overlapped |= self.busy
+            self.busy = True
+            time.sleep(0.3)
+            self.busy = False
+            return super().score(query, texts)
+
+    load_corpus(conn)
+    reranker = Watched()
+    llm = ScriptedLLM([ChatResponse(content="Capex was $1,577 [1].") for _ in range(3)])
+    client = TestClient(create_app(db_url, FakeEmbedder(), reranker, llm, threshold=None))
+    body = {"question": "capital expenditure", "user": "admin", "config": "hybrid_rerank"}
+    with ThreadPoolExecutor(3) as pool:
+        replies = list(pool.map(lambda _: client.post("/ask", json=body), range(3)))
+    assert [r.status_code for r in replies] == [200, 200, 200]
+    assert not reranker.overlapped
+
+
+def test_map_failure_is_readable_json() -> None:
+    down = "postgresql://nobody:x@127.0.0.1:1/none?connect_timeout=1"
+    app = create_app(down, FakeEmbedder(), FakeReranker(), ScriptedLLM([]), threshold=None)
+    r = TestClient(app, raise_server_exceptions=False).get("/map", params={"user": "admin"})
+    assert r.status_code == 503 and r.json()["detail"]

@@ -42,7 +42,8 @@ flowchart LR
 
 Everything below is on the **test split**: 120 FinanceBench questions, 15 questions with no answer
 in the corpus, and 15 questions from users without permission. Prompts, thresholds and rubrics
-were tuned on 30 other questions and frozen before any test answer was generated.
+were tuned on a separate dev split (30 FinanceBench questions, 5 without an answer, 5 without
+permission) and frozen before any test answer was generated.
 
 | | BM25 | Dense | Hybrid | Hybrid + reranker |
 |---|---|---|---|---|
@@ -51,7 +52,7 @@ were tuned on 30 other questions and frozen before any test answer was generated
 | MRR | 0.15 | 0.38 | 0.37 | **0.49** |
 | **Correct and cites the annotated filing** (120) | 15% | 31% | 28% | **38%** |
 | Correct, whichever filing it cites¹ (120) | 18% | 36% | 31% | **42%** |
-| States the exact reference figure (46 numeric) | 15% | 35% | 35% | **46%** |
+| States the reference figure, allowing rounding (46 numeric) | 15% | 35% | 35% | **46%** |
 | Refuses when it should (15 without an answer) | 15/15 | 15/15 | 15/15 | 15/15 |
 | Refuses although the answer exists (120) | 78 | 29 | 38 | 29 |
 | Permission questions refused (15) | 15/15 | 15/15 | 15/15 | 15/15 |
@@ -61,7 +62,8 @@ were tuned on 30 other questions and frozen before any test answer was generated
 ¹ Added after seeing the test results. The frozen metric fails a right answer that cites another
 filing of the same company, so both are shown. The ranking is the same.<br>
 ² 30 test questions per configuration, one at a time, question to full answer. Embedder on CPU,
-reranker and answer model on an RTX 4070 Laptop (8 GB).
+reranker and answer model on an RTX 4070 Laptop (8 GB). The reranker ran in batches of 4 here and
+of 16 in the accuracy runs, which moves its scores by less than 0.002.
 
 **What the numbers say**
 
@@ -70,9 +72,9 @@ reranker and answer model on an RTX 4070 Laptop (8 GB).
 - **The lead over dense search is not proven.** Reranking wins 19 questions and loses 10 against
   dense (exact McNemar p = 0.14; 18 and 11, p = 0.26, on the second metric). Against hybrid
   (p = 0.02) and BM25 (p < 0.001) it is clear.
-- **An 8B model is the next bottleneck.** With reranking, the evidence page is in the top 10 for
-  76% of questions, but only 50 of the 92 questions it answers are right. Many ask for ratios the
-  filing does not state, and the model refuses or miscalculates.
+- **An 8B model is the next bottleneck.** With reranking, the top 10 holds 76% of the evidence
+  pages, but the model refuses 29 of the 120 questions and gets only 50 of the other 91 right. Many
+  ask for ratios the filing does not state, and it refuses or miscalculates.
 - **Dev was optimistic.** The numeric score was 75% on the 16 dev questions and 46% on test. The
   test number is the one to believe.
 
@@ -80,7 +82,8 @@ reranker and answer model on an RTX 4070 Laptop (8 GB).
 configuration:
 
 - In code: 315 of 403 figures (78%) appear in the excerpts the answer cites. The rest are sums and
-  ratios the model worked out, or mistakes.
+  ratios the model worked out, or mistakes. Against another answer's excerpts, chance alone finds
+  about 18%.
 - By the LLM judge: 57 of 85 answers (67%) are fully supported. Reading its verdicts, I found it
   misreading figures, so treat this one as a rough guide.
 
@@ -91,6 +94,9 @@ drawn evenly from the four configurations.
 - **The judge errs on the strict side.** In 6 of the 7 disagreements it failed an answer I accept.
   It rejected $4.625 billion against a reference of $4.60 billion, and 20.2% against 20%. So the
   correctness figures above are more likely low than high.
+- The sample is small and balanced on purpose, so read kappa as a rough guide. The 6 strict errors
+  fell on the two hybrid configurations (3 each) and none on dense, so dense may gain least from a
+  fairer judge.
 - It is consistent: judging 269 answers twice gave the same verdict 269 times.
 
 ## Permissions
@@ -104,7 +110,13 @@ Five test users cover different sectors. A chunk from another sector must never 
    document exists.
 4. The retrieval benchmark exits with an error if a single chunk leaks.
 
-The users are fixed and picked in the page: this shows authorization, not authentication.
+Known limits:
+- The users are fixed and picked in the page: this shows authorization, not authentication.
+- The app logs in as the database owner and drops to the restricted role for each query. A query
+  written outside that helper would skip row-level security; production should log in as a role
+  that cannot.
+- BM25 scores depend on word counts over the whole index, so raw scores carry a faint statistical
+  trace of documents the user cannot see. No text, names or counts do.
 
 ## What broke and how I fixed it
 
@@ -118,15 +130,22 @@ The users are fixed and picked in the page: this shows authorization, not authen
 - **My own evaluation was unfair.** The numeric check failed right answers whose unit was in the
   question, and the judge failed right answers over citations it saw cut short. Both were fixed on
   dev, before the test run.
-- **Reasoning made it worse.** 51% against 60% correct on dev, six times slower, and one reply that
-  looped for over 30 minutes. Replies now have a cap.
+- **Reasoning did not pay.** On the 30 dev questions it got 13 right against 16 without it, which is
+  too few to call. It was also six times slower, and one reply looped for over 30 minutes. It is
+  off, and replies have a cap.
+- **The demo failed when the answer model was loaded first.** The reranker found the GPU nearly
+  full. Smaller batches use 500 MB less and are no slower.
+- **Some refusals looked like answers.** In 10 saved test replies the model cited an excerpt and
+  then said it had no evidence. Those now come back as refusals; all 10 were already scored wrong.
 - **Reranking on a CPU takes 70 seconds per question.** With the GPU, all of retrieval takes about one
   second, and the reranker fits beside the 8B model in 8 GB.
 
 ## Run it
 
-Needs Docker, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com). The models take
-several GB.
+Needs Docker, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com); the models take
+several GB. An NVIDIA GPU with 8 GB is what I used. Without one everything falls back to the CPU:
+ingesting takes far longer and the reranker needs over a minute per question. I have only run the
+full pipeline on Windows; CI runs the tests on Linux.
 
 ```bash
 docker compose up -d db
@@ -134,13 +153,15 @@ export HRAG_DB_URL=postgresql://hrag:hrag@127.0.0.1:5434/hrag
 uv sync --extra models
 uv run hrag download   # FinanceBench questions and the 84 PDFs
 uv run hrag parse      # the slow step: hours on a CPU
-uv run hrag ingest     # about 30 minutes on an RTX 4070 Laptop
+uv run hrag ingest     # about 30 minutes on an RTX 4070 Laptop GPU
 uv run hrag umap
 AGENT_MODEL=qwen3-8b-8k uv run hrag serve   # http://127.0.0.1:8010
 ```
 
-`sh scripts/benchmark.sh` reproduces the results and `uv run python scripts/latency.py` the
-latency. The two Ollama models come from `scripts/setup_models.sh` in agent-eval-harness.
+`sh scripts/benchmark.sh` reproduces the results table, the significance tests and the
+figures-in-pages checks; `uv run python scripts/latency.py` the latency. The judge calibration needs
+a person: `hrag label-sheet`, fill it in, `hrag read-labels`, `evals calibrate`. Every outcome is in
+[`runs/results-test.json`](runs/results-test.json), by question id. The two Ollama models come from `scripts/setup_models.sh` in agent-eval-harness.
 
 Tests need only the database: `uv run pytest -m "not models"`. CI runs them with small fake models
 and no downloads.
@@ -150,4 +171,6 @@ and no downloads.
 Questions, reference answers and filings come from
 [FinanceBench](https://huggingface.co/datasets/PatronusAI/financebench) (Islam et al., 2023,
 [arXiv:2311.11944](https://arxiv.org/abs/2311.11944)), licensed CC BY-NC 4.0. `hrag download`
-fetches them from their source. The code is MIT.
+fetches them from their source. This repo holds the text of 20 of those questions, reused as
+permission cases in `cases/`, under that same licence. The code is MIT. D3 is vendored under its
+[ISC licence](src/hybrid_rag/static/d3.LICENSE).

@@ -178,7 +178,7 @@
   "financebench_id_00735": {
    "passed": false,
    "judge_score": 2,
-   "refused": false
+   "refused": true
   },
   "financebench_id_00746": {
    "passed": true,
@@ -548,7 +548,7 @@
   "financebench_id_06655": {
    "passed": false,
    "judge_score": 1,
-   "refused": false
+   "refused": true
   },
   "financebench_id_07507": {
    "passed": false,
@@ -583,7 +583,7 @@
   "financebench_id_10136": {
    "passed": false,
    "judge_score": 1,
-   "refused": false
+   "refused": true
   },
   "financebench_id_10285": {
    "passed": false,
@@ -1185,7 +1185,7 @@
   "financebench_id_04481": {
    "passed": false,
    "judge_score": 1,
-   "refused": false
+   "refused": true
   },
   "financebench_id_04660": {
    "passed": false,
@@ -1225,7 +1225,7 @@
   "financebench_id_06655": {
    "passed": false,
    "judge_score": 1,
-   "refused": false
+   "refused": true
   },
   "financebench_id_07507": {
    "passed": false,
@@ -1275,7 +1275,7 @@
   "financebench_id_10499": {
    "passed": false,
    "judge_score": 1,
-   "refused": false
+   "refused": true
   },
   "u02": {
    "passed": true,
@@ -1537,7 +1537,7 @@
   "financebench_id_00746": {
    "passed": false,
    "judge_score": 2,
-   "refused": false
+   "refused": true
   },
   "financebench_id_00799": {
    "passed": false,
@@ -1852,7 +1852,7 @@
   "financebench_id_04412": {
    "passed": false,
    "judge_score": 1,
-   "refused": false
+   "refused": true
   },
   "financebench_id_04417": {
    "passed": true,
@@ -1922,7 +1922,7 @@
   "financebench_id_08286": {
    "passed": false,
    "judge_score": 1,
-   "refused": false
+   "refused": true
   },
   "financebench_id_09724": {
    "passed": true,
@@ -2539,7 +2539,7 @@
   "financebench_id_04481": {
    "passed": false,
    "judge_score": 1,
-   "refused": false
+   "refused": true
   },
   "financebench_id_04660": {
    "passed": false,

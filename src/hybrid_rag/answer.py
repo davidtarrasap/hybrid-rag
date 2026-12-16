@@ -20,6 +20,8 @@ REFUSAL = "I can't find evidence for that in the documents you have access to."
 # left for the reply.
 PROMPT_BUDGET = 6000
 
+# The model sometimes cites an excerpt and then refuses: that is a refusal, not an answer.
+_REFUSES = re.compile(r"\bI can['\u2019]t find evidence\b", re.I)
 _CITE = re.compile(r"\[(\d+)\]")
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 
@@ -93,8 +95,8 @@ def answer(
     threshold: float | None,
     count_tokens: Callable[[str], int] = estimate_tokens,
 ) -> Answer:
-    """Answer from `hits`, or refuse: no hits, best rerank score below `threshold`, or no valid
-    citation in the model's reply."""
+    """Answer from `hits`, or refuse: no hits, best rerank score below `threshold`, no valid
+    citation in the reply, or a reply that itself refuses."""
     timings: dict[str, float] = {}
     if not hits:
         return _refusal(hits, timings)
@@ -108,7 +110,7 @@ def answer(
     timings["generate_s"] = time.perf_counter() - t
     raw = _THINK.sub("", reply.content or "").strip()
     text, citations = parse_citations(raw, shown)
-    if not citations:
+    if not citations or _REFUSES.search(text):
         refusal = _refusal(hits, timings)
         refusal.usage = reply.usage
         return refusal
