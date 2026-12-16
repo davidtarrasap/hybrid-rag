@@ -1,0 +1,17 @@
+{
+  "hybrid_rerank": {
+    "questions": 5,
+    "devices": {
+      "embedder": "cpu",
+      "reranker": "cpu"
+    },
+    "retrieve_s": {
+      "p50": 69.67,
+      "p95": 78.46
+    },
+    "total_s": {
+      "p50": 78.07,
+      "p95": 85.05
+    }
+  }
+}

@@ -56,7 +56,7 @@ were tuned on 30 other questions and frozen before any test answer was generated
 | Refuses although the answer exists (120) | 78 | 29 | 38 | 29 |
 | Permission questions refused (15) | 15/15 | 15/15 | 15/15 | 15/15 |
 | Chunks leaked from another sector | 0 | 0 | 0 | 0 |
-| Latency p50 / p95, live² | 1.6 / 3.4 s | 3.5 / 6.0 s | 3.3 / 7.1 s | 5.6 / 9.5 s |
+| Latency p50 / p95, live² | 1.6 / 3.4 s | 3.5 / 6.0 s | 3.3 / 7.1 s | 4.8 / 8.2 s |
 
 ¹ Added after seeing the test results. The frozen metric fails a right answer that cites another
 filing of the same company, so both are shown. The ranking is the same.<br>
