@@ -31,6 +31,7 @@ class Result(BaseModel):
     qid: str
     user: str
     config: str
+    question: str = ""
     hits: list[RetrievedChunk]
     seconds: float = 0.0
 
@@ -128,6 +129,7 @@ def run_retrieval(
                         qid=qid,
                         user=user,
                         config=config,
+                        question=question,
                         seconds=time.perf_counter() - t,
                         hits=[
                             RetrievedChunk(

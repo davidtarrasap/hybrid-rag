@@ -4,6 +4,7 @@ sentence-transformers; deterministic fakes (HRAG_FAKE_MODELS=1) keep tests and C
 import hashlib
 import os
 import re
+from collections.abc import Callable
 from typing import Protocol
 
 import numpy as np
@@ -107,6 +108,16 @@ class BgeReranker:
 
 def fake_models() -> bool:
     return os.environ.get("HRAG_FAKE_MODELS", "0") == "1"
+
+
+def load_token_counter() -> Callable[[str], int]:
+    """The embedder's token count without loading its weights."""
+    if fake_models():
+        return FakeEmbedder().count_tokens
+    from transformers import AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(EMBED_MODEL)
+    return lambda text: len(tokenizer(text, add_special_tokens=False)["input_ids"])
 
 
 def load_embedder(device: str | None = None) -> Embedder:
