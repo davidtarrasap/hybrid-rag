@@ -43,6 +43,19 @@ def _converter(device: str = "auto", threads: int = 16):
     )
 
 
+def pending(pdfs: list[Path], cache_dir: Path, limit: int | None) -> list[Path]:
+    """The documents without a cached parse, at most `limit` of them."""
+    return [p for p in pdfs if not (cache_dir / f"{p.stem}.json").exists()][:limit]
+
+
+def write_cache(path: Path, content: str) -> None:
+    """Write through a temporary file, so a killed parse never leaves a truncated cache."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_suffix(".partial")
+    partial.write_text(content, encoding="utf-8")
+    partial.replace(path)
+
+
 def parse_pdf(
     pdf: Path,
     cache_dir: Path,
@@ -95,6 +108,5 @@ def parse_pdf(
         elif isinstance(item, TextItem) and item.text.strip():
             blocks.append(Block(page=page, kind="text", text=item.text.strip(), section=section))
 
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps([b.model_dump() for b in blocks]), encoding="utf-8")
+    write_cache(cache, json.dumps([b.model_dump() for b in blocks]))
     return blocks

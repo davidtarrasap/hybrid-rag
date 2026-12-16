@@ -20,13 +20,18 @@ def download(data: Path = DATA) -> None:
 
 
 @app.command()
-def parse(data: Path = DATA, device: str = "auto", threads: int = 16) -> None:
-    """Parse every PDF with docling into data/parsed (cached per document)."""
+def parse(
+    data: Path = DATA, device: str = "auto", threads: int = 16, limit: int | None = None
+) -> None:
+    """Parse the PDFs not yet in data/parsed with docling, at most `limit` per run."""
     import time
 
-    from hybrid_rag.parse import _converter, parse_pdf
+    from hybrid_rag.parse import _converter, parse_pdf, pending
 
-    pdfs = sorted((data / "pdfs").glob("*.pdf"))
+    pdfs = pending(sorted((data / "pdfs").glob("*.pdf")), data / "parsed", limit)
+    if not pdfs:
+        typer.echo("nothing left to parse")
+        return
     converter = _converter(device, threads)
     for i, pdf in enumerate(pdfs, 1):
         t = time.time()
