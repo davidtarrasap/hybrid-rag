@@ -1,0 +1,7 @@
+{
+  "threshold": 0.3,
+  "tuned_on": "dev split, hybrid_rerank: best rerank score per question (0-1)",
+  "lowest_answerable": 0.409,
+  "highest_permission": 0.107,
+  "unanswerable": [0.162, 0.398, 0.603, 0.852, 0.881]
+}

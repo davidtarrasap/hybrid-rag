@@ -70,7 +70,8 @@ def create_app(
                 embedder,
                 reranker if req.config == "hybrid_rerank" else None,
             )
-        return answer(req.question, hits, llm, threshold if req.config == "hybrid_rerank" else None)
+        limit = threshold if req.config == "hybrid_rerank" else None
+        return answer(req.question, hits, llm, limit, embedder.count_tokens)
 
     @app.get("/map")
     def corpus_map(user: str) -> list[MapPoint]:

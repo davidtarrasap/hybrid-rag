@@ -44,7 +44,7 @@ class RagAgent:
             )
             # The threshold only applies where rerank scores exist.
             threshold = self.threshold if self.config == "hybrid_rerank" else None
-            result = answer(user_message, hits, self.llm, threshold)
+            result = answer(user_message, hits, self.llm, threshold, self.embedder.count_tokens)
         except Exception as exc:  # the harness records errors instead of crashing the run
             return Trace(
                 final_answer="",

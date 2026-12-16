@@ -3,6 +3,7 @@
 
 import re
 import time
+from collections.abc import Callable
 from importlib import resources
 
 from pydantic import BaseModel
@@ -14,6 +15,10 @@ from hybrid_rag.retrieve import Hit
 # One wording for "no evidence" and "no permission", so a refusal never reveals that a document
 # exists outside the user's coverage.
 REFUSAL = "I can't find evidence for that in the documents you have access to."
+
+# The answer model has an 8k window and Ollama silently cuts whatever does not fit. The rest is
+# left for the reply.
+PROMPT_BUDGET = 6000
 
 _CITE = re.compile(r"\[(\d+)\]")
 _THINK = re.compile(r"<think>.*?</think>", re.S)
@@ -47,6 +52,19 @@ def build_prompt(question: str, hits: list[Hit]) -> str:
     return _template().format(refusal=REFUSAL, excerpts=excerpts, question=question)
 
 
+def estimate_tokens(text: str) -> int:
+    """A deliberately high estimate (figures take about one token per two characters)."""
+    return len(text) // 2
+
+
+def fit(question: str, hits: list[Hit], count_tokens: Callable[[str], int]) -> list[Hit]:
+    """Drop the lowest-ranked hits until the prompt fits the budget; the best one always stays."""
+    shown = list(hits)
+    while len(shown) > 1 and count_tokens(build_prompt(question, shown)) > PROMPT_BUDGET:
+        shown.pop()
+    return shown
+
+
 def parse_citations(text: str, hits: list[Hit]) -> tuple[str, list[Citation]]:
     """Drop citations that point at no excerpt; return the cleaned text and the valid ones,
     in order of first appearance."""
@@ -68,7 +86,13 @@ def _refusal(hits: list[Hit], timings: dict[str, float]) -> Answer:
     return Answer(text=REFUSAL, citations=[], refused=True, hits=hits, timings=timings)
 
 
-def answer(question: str, hits: list[Hit], llm: LLMClient, threshold: float | None) -> Answer:
+def answer(
+    question: str,
+    hits: list[Hit],
+    llm: LLMClient,
+    threshold: float | None,
+    count_tokens: Callable[[str], int] = estimate_tokens,
+) -> Answer:
     """Answer from `hits`, or refuse: no hits, best rerank score below `threshold`, or no valid
     citation in the model's reply."""
     timings: dict[str, float] = {}
@@ -78,11 +102,12 @@ def answer(question: str, hits: list[Hit], llm: LLMClient, threshold: float | No
         best = max(h.scores.get("rerank", float("-inf")) for h in hits)
         if best < threshold:
             return _refusal(hits, timings)
+    shown = fit(question, hits, count_tokens)
     t = time.perf_counter()
-    reply = llm.chat([{"role": "user", "content": build_prompt(question, hits)}])
+    reply = llm.chat([{"role": "user", "content": build_prompt(question, shown)}])
     timings["generate_s"] = time.perf_counter() - t
     raw = _THINK.sub("", reply.content or "").strip()
-    text, citations = parse_citations(raw, hits)
+    text, citations = parse_citations(raw, shown)
     if not citations:
         refusal = _refusal(hits, timings)
         refusal.usage = reply.usage

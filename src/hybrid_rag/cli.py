@@ -70,29 +70,19 @@ def ingest(data: Path = DATA, device: str = "cuda", only: str | None = None) -> 
     from hybrid_rag.db import apply_schema, connect
     from hybrid_rag.download import documents, load_questions
     from hybrid_rag.ingest import load_chunks
-    from hybrid_rag.models import fake_models, load_embedder
+    from hybrid_rag.models import load_embedder
     from hybrid_rag.parse import parse_pdf
 
     docs = documents(load_questions(data / "financebench.parquet"))
     if only:
         docs = [d for d in docs if d.doc_name == only]
     embedder = load_embedder(device)
-    tokenizer = getattr(getattr(embedder, "model", None), "tokenizer", None)
-    if fake_models() or tokenizer is None:
-
-        def count(text: str) -> int:
-            return len(text.split())
-    else:
-
-        def count(text: str) -> int:
-            return len(tokenizer(text, add_special_tokens=False)["input_ids"])
-
     with connect() as conn:
         apply_schema(conn)
         for i, doc in enumerate(docs, 1):
             t = time.time()
             blocks = parse_pdf(data / "pdfs" / f"{doc.doc_name}.pdf", data / "parsed")
-            chunks = chunk_document(doc, blocks, count_tokens=count)
+            chunks = chunk_document(doc, blocks, count_tokens=embedder.count_tokens)
             n = load_chunks(conn, [doc], chunks, embedder)
             typer.echo(f"[{i}/{len(docs)}] {doc.doc_name}: {n} chunks, {time.time() - t:.0f}s")
 

@@ -20,6 +20,7 @@ class Embedder(Protocol):
 
     def embed_documents(self, texts: list[str]) -> np.ndarray: ...
     def embed_query(self, text: str) -> np.ndarray: ...
+    def count_tokens(self, text: str) -> int: ...
 
 
 class Reranker(Protocol):
@@ -53,6 +54,9 @@ class FakeEmbedder:
     def embed_query(self, text: str) -> np.ndarray:
         return self._one(text)
 
+    def count_tokens(self, text: str) -> int:
+        return len(text.split())
+
 
 class FakeReranker:
     """Share of query words found in the text."""
@@ -80,6 +84,10 @@ class QwenEmbedder:
         return self.model.encode(
             [text], prompt_name="query", normalize_embeddings=True, convert_to_numpy=True
         )[0]
+
+    def count_tokens(self, text: str) -> int:
+        """Qwen3 tokens: the answer model (qwen3-8b) shares this vocabulary."""
+        return len(self.model.tokenizer(text, add_special_tokens=False)["input_ids"])
 
 
 class BgeReranker:

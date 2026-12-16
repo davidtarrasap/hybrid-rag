@@ -68,3 +68,19 @@ def test_prompt_numbers_chunks_and_names_their_source() -> None:
 def test_thinking_is_stripped() -> None:
     a = answer("q?", HITS, llm("<think>hmm</think>Revenue was $5 million [2]."), None)
     assert a.text == "Revenue was $5 million [2]."
+
+
+def test_lowest_ranked_chunks_are_dropped_when_the_prompt_is_over_budget() -> None:
+    # Ollama cuts an oversized prompt silently, so the pipeline has to fit the window itself.
+    long = [h.model_copy(update={"text": f"chunk{h.chunk_id} " * 3000}) for h in HITS]
+    model = llm("A fact [1]. Another one [3].")
+    a = answer("q?", long, model, None, count_tokens=lambda t: len(t.split()))
+    sent = model.calls[0][0]["content"]
+    assert "chunk1 " in sent and "chunk3 " not in sent
+    assert [c.n for c in a.citations] == [1]  # [3] was never shown to the model
+
+
+def test_the_best_chunk_is_always_sent() -> None:
+    long = [HITS[0].model_copy(update={"text": "word " * 9000})]
+    model = llm("A fact [1].")
+    assert not answer("q?", long, model, None, count_tokens=lambda t: len(t.split())).refused
