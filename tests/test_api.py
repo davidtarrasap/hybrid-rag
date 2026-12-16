@@ -60,3 +60,23 @@ def test_scripts_are_served_locally(client: TestClient) -> None:
     assert "https://" not in page.text.split("<script", 1)[1]  # no third-party scripts
     assert "default-src 'self'" in page.headers["content-security-policy"]
     assert client.get("/d3.min.js").status_code == 200
+
+
+def test_a_model_failure_is_readable_json_without_internals(
+    conn: psycopg.Connection, db_url: str
+) -> None:
+    class DownLLM:
+        model = "down"
+
+        def chat(self, messages: object, tools: object = None) -> ChatResponse:
+            raise RuntimeError("secret-host:11434 refused")
+
+    load_corpus(conn)
+    app = create_app(db_url, FakeEmbedder(), FakeReranker(), DownLLM(), threshold=None)
+    r = TestClient(app, raise_server_exceptions=False).post(
+        "/ask", json={"question": "capital expenditure", "user": "admin", "config": "bm25"}
+    )
+    assert r.status_code == 503
+    assert "answer" in r.json()["detail"]
+    assert "secret-host" not in r.text
+    assert "default-src 'self'" in r.headers["content-security-policy"]

@@ -1,9 +1,10 @@
 """FastAPI service: cited answers for a test user, and the corpus map that user may see."""
 
+import logging
 from importlib import resources
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, field_validator
 
@@ -13,6 +14,8 @@ from hybrid_rag.db import as_user, connect
 from hybrid_rag.models import Embedder, Reranker
 from hybrid_rag.retrieve import search
 from hybrid_rag.users import USERS
+
+log = logging.getLogger("hybrid_rag")
 
 # Everything is served from this process (D3 is vendored); inline styles are the page's own.
 CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
@@ -61,17 +64,21 @@ def create_app(
 
     @app.post("/ask")
     def ask(req: AskRequest) -> Answer:
-        with connect(db_url) as conn:
-            hits = search(
-                conn,
-                req.user,
-                req.question,
-                req.config,
-                embedder,
-                reranker if req.config == "hybrid_rerank" else None,
-            )
-        limit = threshold if req.config == "hybrid_rerank" else None
-        return answer(req.question, hits, llm, limit, embedder.count_tokens)
+        try:
+            with connect(db_url) as conn:
+                hits = search(
+                    conn,
+                    req.user,
+                    req.question,
+                    req.config,
+                    embedder,
+                    reranker if req.config == "hybrid_rerank" else None,
+                )
+            limit = threshold if req.config == "hybrid_rerank" else None
+            return answer(req.question, hits, llm, limit, embedder.count_tokens)
+        except Exception as exc:  # database, GPU or Ollama: details go to the log, not the user
+            log.exception("ask failed")
+            raise HTTPException(503, "Could not answer right now. Check the server log.") from exc
 
     @app.get("/map")
     def corpus_map(user: str) -> list[MapPoint]:

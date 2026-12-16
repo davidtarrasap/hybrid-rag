@@ -82,7 +82,10 @@ document.getElementById("ask").addEventListener("submit", async (e) => {
       user: document.getElementById("user").value, config: document.getElementById("config").value };
     const r = await fetch("/ask", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify(body) });
-    if (!r.ok) throw new Error((await r.json()).detail?.[0]?.msg || r.statusText);
+    if (!r.ok) {
+      const { detail } = await r.json().catch(() => ({}));
+      throw new Error((Array.isArray(detail) ? detail[0]?.msg : detail) || r.statusText);
+    }
     render(await r.json());
   } catch (err) {
     document.getElementById("answer").innerHTML = `<div class="text refused">${esc(err.message)}</div>`;

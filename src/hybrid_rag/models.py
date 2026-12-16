@@ -92,7 +92,8 @@ class QwenEmbedder:
 
 
 class BgeReranker:
-    def __init__(self, device: str | None = None, batch_size: int = 16) -> None:
+    def __init__(self, device: str | None = None, batch_size: int = 4) -> None:
+        # 500 MB less GPU memory than batches of 16 and no slower: it shares 8 GB with the LLM.
         from sentence_transformers import CrossEncoder
 
         kwargs = {"torch_dtype": "float16"} if device != "cpu" else {}
@@ -111,8 +112,8 @@ def fake_models() -> bool:
 
 
 def devices(has_gpu: bool | None = None) -> tuple[str, str]:
-    """(embedder, reranker). Reranking 50 chunks takes about two minutes on a laptop CPU and two
-    seconds on its GPU, where it fits beside the 8B answer model; one query embeds fast on CPU."""
+    """(embedder, reranker). Reranking 50 chunks takes over a minute on a laptop CPU and about a
+    second on its GPU, where it fits beside the 8B answer model; one query embeds fast on CPU."""
     if has_gpu is None:
         if fake_models():
             has_gpu = False

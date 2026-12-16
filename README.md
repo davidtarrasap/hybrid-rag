@@ -120,8 +120,8 @@ The users are fixed and picked in the page: this shows authorization, not authen
   dev, before the test run.
 - **Reasoning made it worse.** 51% against 60% correct on dev, six times slower, and one reply that
   looped for over 30 minutes. Replies now have a cap.
-- **Reranking on a CPU takes about two minutes per question.** On the GPU it takes about two
-  seconds, and it fits beside the 8B model in 8 GB.
+- **Reranking on a CPU takes 70 seconds per question.** With the GPU, all of retrieval takes about one
+  second, and the reranker fits beside the 8B model in 8 GB.
 
 ## Run it
 
