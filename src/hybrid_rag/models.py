@@ -110,6 +110,22 @@ def fake_models() -> bool:
     return os.environ.get("HRAG_FAKE_MODELS", "0") == "1"
 
 
+def devices(has_gpu: bool | None = None) -> tuple[str, str]:
+    """(embedder, reranker). Reranking 50 chunks takes about two minutes on a laptop CPU and two
+    seconds on its GPU, where it fits beside the 8B answer model; one query embeds fast on CPU."""
+    if has_gpu is None:
+        if fake_models():
+            has_gpu = False
+        else:
+            import torch
+
+            has_gpu = torch.cuda.is_available()
+    return (
+        os.environ.get("HRAG_DEVICE") or "cpu",
+        os.environ.get("HRAG_RERANK_DEVICE") or ("cuda" if has_gpu else "cpu"),
+    )
+
+
 def load_token_counter() -> Callable[[str], int]:
     """The embedder's token count without loading its weights."""
     if fake_models():

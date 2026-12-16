@@ -16,7 +16,14 @@ from agent_eval.llm import LLMClient
 from agent_eval.trace import ToolCallRecord, Trace
 from hybrid_rag.answer import answer, estimate_tokens
 from hybrid_rag.llm import AnswerClient
-from hybrid_rag.models import Embedder, Reranker, load_embedder, load_reranker, load_token_counter
+from hybrid_rag.models import (
+    Embedder,
+    Reranker,
+    devices,
+    load_embedder,
+    load_reranker,
+    load_token_counter,
+)
 from hybrid_rag.replay import Replay
 from hybrid_rag.retrieve import CONFIGS, Config, Hit, search
 from hybrid_rag.users import USERS
@@ -92,8 +99,8 @@ class RagAgent:
 
 @cache
 def _models() -> tuple[Embedder, Reranker]:
-    device = os.environ.get("HRAG_DEVICE", "cpu")  # the GPU belongs to the answer model
-    return load_embedder(device), load_reranker(device)
+    embed_on, rerank_on = devices()
+    return load_embedder(embed_on), load_reranker(rerank_on)
 
 
 @cache

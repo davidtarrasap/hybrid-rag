@@ -274,7 +274,7 @@ def read_labels(sheet: Path, sample: Path, out: Path) -> None:
 
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8010) -> None:
-    """Serve the API and the demo page (embedder and reranker on CPU by default)."""
+    """Serve the API and the demo page (reranker on the GPU if there is one)."""
     import uvicorn
 
     uvicorn.run("hybrid_rag.api:app_from_env", factory=True, host=host, port=port)

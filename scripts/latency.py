@@ -30,7 +30,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--questions", type=int, default=30)
     parser.add_argument("--embed-device", default="cpu")
-    parser.add_argument("--rerank-device", default="cpu")
+    parser.add_argument("--rerank-device", default="cuda")
     parser.add_argument("--configs", nargs="+", default=list(CONFIGS), choices=CONFIGS)
     parser.add_argument("--out", type=Path, default=Path("runs/latency.json"))
     args = parser.parse_args()

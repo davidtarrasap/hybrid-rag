@@ -1,6 +1,7 @@
 import numpy as np
+import pytest
 
-from hybrid_rag.models import FakeEmbedder, FakeReranker
+from hybrid_rag.models import FakeEmbedder, FakeReranker, devices
 
 
 def test_fake_embedder_is_deterministic_and_normalised() -> None:
@@ -23,3 +24,16 @@ def test_fake_reranker_prefers_overlap() -> None:
         "capital expenditure 2022", ["pension plan", "capital expenditure"]
     )
     assert scores[1] > scores[0]
+
+
+def test_devices_default_to_the_reranker_on_the_gpu(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("HRAG_DEVICE", raising=False)
+    monkeypatch.delenv("HRAG_RERANK_DEVICE", raising=False)
+    assert devices(has_gpu=True) == ("cpu", "cuda")
+    assert devices(has_gpu=False) == ("cpu", "cpu")
+
+
+def test_devices_can_be_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HRAG_DEVICE", "cuda")
+    monkeypatch.setenv("HRAG_RERANK_DEVICE", "cpu")
+    assert devices(has_gpu=True) == ("cuda", "cpu")

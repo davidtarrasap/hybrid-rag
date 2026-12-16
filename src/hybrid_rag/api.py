@@ -104,14 +104,16 @@ def create_app(
 
 
 def app_from_env() -> FastAPI:
-    """`uvicorn hybrid_rag.api:app_from_env --factory`: real models, embedder/reranker on CPU."""
-    import os
-
+    """`uvicorn hybrid_rag.api:app_from_env --factory`: real models on `models.devices()`."""
     from hybrid_rag.harness_adapter import _threshold
     from hybrid_rag.llm import AnswerClient
-    from hybrid_rag.models import load_embedder, load_reranker
+    from hybrid_rag.models import devices, load_embedder, load_reranker
 
-    device = os.environ.get("HRAG_DEVICE", "cpu")
+    embed_on, rerank_on = devices()
     return create_app(
-        None, load_embedder(device), load_reranker(device), AnswerClient.from_env(), _threshold()
+        None,
+        load_embedder(embed_on),
+        load_reranker(rerank_on),
+        AnswerClient.from_env(),
+        _threshold(),
     )
