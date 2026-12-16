@@ -34,7 +34,13 @@ CREATE TABLE IF NOT EXISTS chunks (
     ON UPDATE CASCADE ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS chunks_bm25 ON chunks USING bm25 (id, header, text, sector);
+-- English analyzer (stemming, no stopwords): questions are full sentences, not keywords.
+CREATE INDEX IF NOT EXISTS chunks_bm25 ON chunks USING bm25 (
+  id,
+  (header::pdb.simple('stemmer=english', 'stopwords_language=english')),
+  (text::pdb.simple('stemmer=english', 'stopwords_language=english')),
+  sector
+);
 CREATE INDEX IF NOT EXISTS chunks_hnsw ON chunks USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS chunks_doc ON chunks (doc_name);
 

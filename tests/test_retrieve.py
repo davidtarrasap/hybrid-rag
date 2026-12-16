@@ -76,3 +76,17 @@ def test_query_syntax_is_inert(corpus: psycopg.Connection) -> None:
 def test_scores_are_finite(corpus: psycopg.Connection) -> None:
     hits = search(corpus, "admin", "revenue", "hybrid", EMB, None)
     assert all(np.isfinite(v) for h in hits for v in h.scores.values())
+
+
+def test_bm25_matches_inflected_words_and_ignores_stopwords(corpus: psycopg.Connection) -> None:
+    hits = search(corpus, "admin", "expenditures", "bm25", EMB, None)
+    assert hits and hits[0].doc_name == "BANK_2022_10K"
+    assert search(corpus, "admin", "the of and is", "bm25", EMB, None) == []
+
+
+def test_bm25_does_not_pay_for_an_embedding(corpus: psycopg.Connection) -> None:
+    class NoEmbedder(FakeEmbedder):
+        def embed_query(self, text: str) -> np.ndarray:
+            raise AssertionError("bm25 must not embed the question")
+
+    assert search(corpus, "admin", "revenue", "bm25", NoEmbedder(), None)

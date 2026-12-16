@@ -20,9 +20,11 @@ RRF_K = 60
 
 _COLUMNS = "c.id, c.doc_name, c.page, c.sector, c.kind, c.header, c.text"
 
+# The header names the company, filing and year. Filings read alike, so it counts double
+# (best of 1, 2 and 4 for BM25 on the dev split).
 _BM25 = """
   SELECT id, pdb.score(id) AS score FROM chunks
-  WHERE (text ||| %(q)s OR header ||| %(q)s)
+  WHERE (text ||| %(q)s OR header ||| %(q)s::pdb.boost(2))
     AND (NOT %(filter)s OR sector = ANY(%(sectors)s))
   ORDER BY score DESC LIMIT %(limit)s
 """
@@ -98,12 +100,13 @@ def search(
     q = escape_query(query)
     params = {
         "q": q,
-        "v": np.asarray(embedder.embed_query(query), dtype=np.float32),
         "filter": _sector_filter,
         "sectors": sorted(allowed),
         "limit": BRANCH_LIMIT,
         "top": BRANCH_LIMIT if config == "hybrid_rerank" else k,
     }
+    if config != "bm25":
+        params["v"] = np.asarray(embedder.embed_query(query), dtype=np.float32)
     with as_user(conn, user, allowed) as cur:
         # Filtered HNSW scans otherwise stop at ef_search candidates and can return too few rows.
         cur.execute("SET LOCAL hnsw.iterative_scan = relaxed_order")

@@ -1,0 +1,30 @@
+{
+  "split": "dev",
+  "metrics": {
+    "bm25": {
+      "questions": 30,
+      "recall@5": 0.16666666666666666,
+      "recall@10": 0.2,
+      "mrr": 0.13194444444444445
+    },
+    "dense": {
+      "questions": 30,
+      "recall@5": 0.43333333333333335,
+      "recall@10": 0.7,
+      "mrr": 0.24637566137566136
+    },
+    "hybrid": {
+      "questions": 30,
+      "recall@5": 0.4166666666666667,
+      "recall@10": 0.5,
+      "mrr": 0.25703703703703706
+    },
+    "hybrid_rerank": {
+      "questions": 30,
+      "recall@5": 0.5833333333333334,
+      "recall@10": 0.65,
+      "mrr": 0.5075
+    }
+  },
+  "leaks": []
+}
