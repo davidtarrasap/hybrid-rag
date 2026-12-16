@@ -10,3 +10,11 @@ scratch/
 .ruff_cache/
 cases/generated/
 runs/*.partial
+# These hold FinanceBench text (CC BY-NC): keep them local.
+runs/test-*.json
+runs/dev-*.json
+runs/*.jsonl
+!runs/labels.jsonl
+runs/label-sample.json
+cases/label-sheet*.md
+reports/
