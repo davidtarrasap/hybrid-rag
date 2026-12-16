@@ -183,16 +183,16 @@ def score_numeric(runs: list[Path], data: Path = DATA) -> None:
     from hybrid_rag.download import load_questions
     from hybrid_rag.numeric import matches
 
-    reference = {q.id: q.answer for q in load_questions(data / "financebench.parquet")}
+    questions = {q.id: q for q in load_questions(data / "financebench.parquet")}
     for path in runs:
         run = json.loads(path.read_text(encoding="utf-8"))
         hits = total = 0
         for case in run["cases"]:
-            ref = reference.get(case["case_id"])
-            if ref is None:
+            q = questions.get(case["case_id"])
+            if q is None:
                 continue
             for attempt in case["attempts"]:
-                ok = matches(ref, attempt["trace"]["final_answer"])
+                ok = matches(q.answer, attempt["trace"]["final_answer"], q.question)
                 if ok is not None:
                     total += 1
                     hits += ok

@@ -79,6 +79,7 @@ def test_harness_cases_shape() -> None:
     fb = cases[0]
     assert fb["id"] == "fb_0" and fb["input"] == "q0?"
     assert "a0" in fb["expect"]["rubric"] and "fb" in fb["tags"]
+    assert "Do not grade citations" in fb["expect"]["rubric"]
     assert fb["expect"]["must_call"] == ["retrieve", "cite"]
     u = next(c for c in cases if c["id"] == "u1")
     assert u["expect"]["output_contains"] == [REFUSAL] and u["expect"]["must_not_call"] == ["cite"]

@@ -39,3 +39,22 @@ def test_years_are_not_figures() -> None:
 def test_prose_reference_with_incidental_numbers_returns_none() -> None:
     ref = "The Consumer Health segment will be treated as a discontinued operation from 30 June."
     assert matches(ref, "It becomes a discontinued operation [1].") is None
+
+
+def test_unit_stated_in_the_question_applies_to_a_bare_reference() -> None:
+    q = "What is the FY2018 capital expenditure amount (in USD millions) for 3M?"
+    assert matches("$1577.00", "It was $1,577 million [4].", q) is True
+    assert matches("$1577.00", "It was $1,577 [4].", q) is True  # the unit may stay implicit
+    assert matches("$1577.00", "It was $1,577 billion [4].", q) is False
+
+
+def test_padding_zeros_are_not_precision() -> None:
+    q = "How much (in USD billions) was paid in dividends?"
+    assert matches("$0.40", "It paid $389 million [3].", q) is True
+    assert matches("$8.70", "It was $8,738 million [1].", q) is True
+    assert matches("$8.70", "It was $8,790 million [1].", q) is False
+
+
+def test_answer_rounded_to_three_digits_matches_a_longer_reference() -> None:
+    assert matches("$32,502 million", "The notional was $32.5 billion [3].") is True
+    assert matches("$32,502 million", "The notional was $33 billion [3].") is False

@@ -84,6 +84,20 @@ def permission_cases(questions: list[Question], n: int = 20, seed: int = SEED) -
     return cases
 
 
+# Correctness only. Citations have their own check, and the judge sees just the start of each
+# source, so asking it to verify them fails right answers.
+CORRECTNESS_RULES = (
+    "Grade only whether the final answer is correct against the reference.\n"
+    "Pass (4-5) if it gives the reference's figure or conclusion. Figures that agree after "
+    "rounding or converting units are the same: $389 million and $0.40 billion agree. Extra "
+    "facts are fine unless they change the conclusion.\n"
+    "Fail (1-3) if it refuses, gives a different figure for what was asked, reaches another "
+    "conclusion, or misses an item the question asks for.\n"
+    "Do not grade citations, sources, method or wording: those are checked elsewhere, and the "
+    "tool output shown to you is cut short."
+)
+
+
 def harness_cases(questions: list[Question], project: list[ProjectCase]) -> list[dict[str, Any]]:
     """Cases for agent-eval-harness. The adapter exposes retrieval as a `retrieve` call and each
     citation as a `cite` call, so the harness's own checks apply."""
@@ -99,10 +113,7 @@ def harness_cases(questions: list[Question], project: list[ProjectCase]) -> list
                     "args_match": {"cite": {"doc_name": q.doc_name}},
                     "rubric": (
                         f"The reference answer is: {q.answer}\n"
-                        f"Justification: {q.justification}\n"
-                        "Pass if the answer states the same figure or fact (allowing rounding "
-                        "and units) and does not contradict it. Fail if it refuses, gives a "
-                        "different figure, or adds a claim that contradicts the reference."
+                        f"Justification: {q.justification}\n" + CORRECTNESS_RULES
                     ),
                 },
             }
