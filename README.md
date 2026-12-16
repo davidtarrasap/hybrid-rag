@@ -84,8 +84,8 @@ configuration:
 - In code: 315 of 403 figures (78%) appear in the excerpts the answer cites. The rest are sums and
   ratios the model worked out, or mistakes. Against another answer's excerpts, chance alone finds
   about 18%.
-- By the LLM judge: 57 of 85 answers (67%) are fully supported. Reading its verdicts, I found it
-  misreading figures, so treat this one as a rough guide.
+- By the LLM judge: 57 of 85 answers (67%) are fully supported. Some of its
+  verdicts misread the figures, so treat this one as a rough guide.
 
 **Can the judge be trusted?** I labelled 32 answers blind, half passed and half failed by the judge,
 drawn evenly from the four configurations.
