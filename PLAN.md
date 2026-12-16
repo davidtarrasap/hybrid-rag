@@ -222,5 +222,5 @@ Esperado: un documento de media página con la decisión. Sin tests.
 - [x] `scripts/latency.py`: 30 preguntas de test por configuración, secuencial, embedder y reranker en CPU y modelo en GPU; p50/p95 en `runs/latency.json`.
 - [x] README en inglés: diagrama (mermaid), tabla de resultados por configuración (recall@5/10, MRR, corrección del juez, coincidencia numérica, fidelidad, negativas, fugas, p50/p95), calibración del juez con kappa, captura del mapa, decisiones y trade-offs, "What broke and how I fixed it", quickstart (`docker compose up -d db`, `uv run hrag download`, `ingest`, `serve`), créditos y licencia de FinanceBench.
 - [x] Revisión final de toda la rama con un revisor nuevo (modelo más capaz); arreglar críticos e importantes con TDD.
-- [ ] Crear `davidtarrasap/hybrid-rag` (autorizado), push y CI en verde.
-- [ ] Actualizar `PROJECT.md` (Estado), este plan y la tabla del lab. Commit `docs: publish results`.
+- [x] Crear `davidtarrasap/hybrid-rag` (autorizado), push y CI en verde.
+- [x] Actualizar `PROJECT.md` (Estado), este plan y la tabla del lab. Commit `docs: publish results`.

@@ -38,3 +38,4 @@ Python, FastAPI, Postgres con ParadeDB (BM25 y pgvector), Qwen3-Embedding-0.6B, 
 - 14-12-2026: definido. Va después de 02.
 - 15-12-2026: diseño aprobado (`docs/design.md`): FinanceBench (84 documentos SEC, 150 preguntas), permisos por sector con RLS, todo en Postgres con ParadeDB, revisión humana de casos y calibración del juez. Plan en `PLAN.md` (tareas 0–12).
 - 16-12-2026: benchmark de test cerrado. Gana híbrida + reranker: recall@10 76%, 38% de respuestas correctas con la cita anotada (42% con cualquier cita), 0 fugas, 4,8 s de mediana. Ventaja sobre dense no concluyente (p = 0,14). Juez calibrado con 32 etiquetas a ciegas de David: 78%, kappa 0,56. Revisión final y de seguridad hechas y corregidas.
+- 16-12-2026: publicado en https://github.com/davidtarrasap/hybrid-rag con CI en verde. Falta publicar la entrada del portfolio (cuando cierre el 04).
