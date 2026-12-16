@@ -12,9 +12,10 @@ from pathlib import Path
 
 import psycopg
 
-from agent_eval.llm import LLMClient, client_from_env
+from agent_eval.llm import LLMClient
 from agent_eval.trace import ToolCallRecord, Trace
 from hybrid_rag.answer import answer, estimate_tokens
+from hybrid_rag.llm import AnswerClient
 from hybrid_rag.models import Embedder, Reranker, load_embedder, load_reranker, load_token_counter
 from hybrid_rag.replay import Replay
 from hybrid_rag.retrieve import CONFIGS, Config, Hit, search
@@ -99,7 +100,7 @@ def _models() -> tuple[Embedder, Reranker]:
 def _shared() -> tuple[psycopg.Connection, LLMClient]:
     from hybrid_rag.db import connect
 
-    return connect(), client_from_env("AGENT")
+    return connect(), AnswerClient.from_env()
 
 
 @cache
