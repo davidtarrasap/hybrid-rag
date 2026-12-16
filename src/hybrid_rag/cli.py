@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -198,6 +199,61 @@ def score_numeric(runs: list[Path], data: Path = DATA) -> None:
                     hits += ok
         share = hits / total if total else 0.0
         typer.echo(f"{path.stem}: numeric match {hits}/{total} = {share:.0%}")
+
+
+@app.command()
+def faithfulness(run: Path, retrieval: Path, out: Path, user: str = "admin") -> None:
+    """Judge whether the figures in a run's answers are in the excerpts they cite."""
+    from agent_eval.judge import Judge
+    from agent_eval.llm import client_from_env
+    from agent_eval.runner import judge_run, load_run, save_run
+    from hybrid_rag.db import connect
+    from hybrid_rag.replay import Replay
+    from hybrid_rag.review import faithfulness_run
+
+    source = load_run(run)
+    config = source.agent_spec.split("config=")[1].split("&")[0]
+    replay = Replay(retrieval)
+    with connect() as conn:
+        selected, cases = faithfulness_run(
+            source,
+            lambda q: replay.hits(conn, user, q, config),  # type: ignore[arg-type]
+        )
+    judge = Judge(client_from_env("JUDGE"))
+    judged = judge_run(selected, cases, judge, judge_model=judge.llm.model)
+    save_run(judged, out)
+    passed = sum(a.passed for a in judged.attempts)
+    typer.echo(f"{judged.name}: {passed}/{len(judged.attempts)} answers with figures are faithful")
+
+
+@app.command()
+def label_sheet(
+    runs: list[Path],
+    sheet: Annotated[Path, typer.Option()],
+    sample: Annotated[Path, typer.Option()],
+    per_cell: int = 4,
+) -> None:
+    """Draw a blind labelling sheet from fully judged runs (`evals judge --judge-all`)."""
+    from agent_eval.runner import load_run, save_run
+    from hybrid_rag.review import label_sample, render_sheet
+
+    if sheet.exists():
+        raise typer.BadParameter(f"{sheet} exists and may hold labels; move it first")
+    picked = label_sample([load_run(r) for r in runs], per_cell)
+    save_run(picked, sample)
+    sheet.write_text(render_sheet(picked), encoding="utf-8")
+    typer.echo(f"{len(picked.cases)} answers to label in {sheet}")
+
+
+@app.command()
+def read_labels(sheet: Path, sample: Path, out: Path) -> None:
+    """Turn a filled sheet into labels for `evals calibrate`."""
+    from agent_eval.runner import load_run
+    from hybrid_rag.review import parse_sheet
+
+    labels = parse_sheet(sheet.read_text(encoding="utf-8-sig"), load_run(sample))
+    out.write_text("".join(lb.model_dump_json() + "\n" for lb in labels), encoding="utf-8")
+    typer.echo(f"{len(labels)} labels saved in {out}")
 
 
 @app.command()
